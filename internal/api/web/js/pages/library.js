@@ -16,6 +16,9 @@ function Fill({ item, names, close }) {
       <p class="tiny faint">Anything left empty keeps its {{name}}.</p></div></${Modal}>`;
 }
 
+// skills open with settings between --- lines; show the description instead
+const teaser = (b) => { if (!b.startsWith('---')) return b; const m = b.match(/^description:\s*(.+)$/m); return m ? m[1].replace(/^["'>|]+|["']$/g, '') || b : b; };
+
 async function copyItem(id, after) {
   try {
     const it = await get('/api/library/' + id);
@@ -89,7 +92,7 @@ export function Library() {
     ${d.items.length ? html`<div class="lib">${d.items.map((it) => html`<article class="lib-i" key=${it.id} onClick=${() => open(it.id)}>
         <header><span class="ico"><${Icon} n=${kindOf(it.kind).icon} /></span><b class="grow ellip" title=${it.title}>${it.title}</b>
           <button class=${'star' + (it.favourite ? ' on' : '')} title=${it.favourite ? 'Unpin' : 'Keep at the top'} onClick=${(e) => { e.stopPropagation(); star(it); }}><${Icon} n="star" /></button></header>
-        <p>${it.body}</p>
+        <p>${teaser(it.body)}</p>
         <footer><span class="grow ellip faint small">${it.tags.length ? it.tags.map((t) => '#' + t).join(' ') : kindOf(it.kind).label}${it.uses ? ` · used ${it.uses}×` : ''}</span>
           ${it.kind === 'link' && html`<${Btn} size="sm" icon="external-link" title="Open in your browser" onClick=${(e) => { e.stopPropagation(); post('/api/shell/open', { path: it.body }).catch(() => window.open(it.body, '_blank', 'noopener')); }} />`}
           <${Btn} size="sm" icon="copy" onClick=${(e) => { e.stopPropagation(); copyItem(it.id, load); }}>Copy</${Btn}></footer></article>`)}</div>`

@@ -10,7 +10,7 @@ export function fold(rows, max = 6) {
   if (list.length <= max) return list.map((r, i) => ({ ...r, color: r.color || slot(i) }));
   const rest = list.slice(max - 1);
   return [...list.slice(0, max - 1).map((r, i) => ({ ...r, color: r.color || slot(i) })),
-    { name: `Other (${rest.length})`, value: rest.reduce((a, r) => a + r.value, 0), color: 'var(--c0)', other: true }];
+    { name: `${rest.length} more`, value: rest.reduce((a, r) => a + r.value, 0), color: 'var(--c0)', other: true }];
 }
 
 /** Pie chart with a hole: the total in the middle, names and values beside it. */
@@ -51,6 +51,6 @@ export function Columns({ data, series, format, tick, height = 200, onPick, labe
     </svg>${d && html`<div class="tip" style=${at < data.length / 2 ? { left: `calc(${((pl + (at + 1) * bw) / W) * 100}% + 4px)` } : { right: `calc(${(1 - (pl + at * bw) / W) * 100}% + 4px)` }}><b>${d.title || d.label}</b>
       ${series.map((s) => html`<div><i style=${{ background: s.color }}></i>${s.name}<b>${format(d[s.key] || 0)}</b></div>`)}</div>`}</div>`;
 }
-const nice = (v) => { const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 2.5, 5, 10].map((m) => m * p).find((x) => x >= v) || v; };
+const nice = (v) => { const p = 10 ** Math.floor(Math.log10(v)); return [1, 1.5, 2, 3, 4, 5, 6, 8, 10].map((m) => m * p).find((x) => x >= v) || v; };
 
 export function Legend({ series }) { return html`<span class="legend">${series.map((s) => html`<span><i style=${{ background: s.color }}></i>${s.name}</span>`)}</span>`; }

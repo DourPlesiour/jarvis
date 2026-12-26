@@ -60,7 +60,7 @@ function Kpis({ m, score, nav }) {
 function MoneyCharts({ m, nav }) {
   if (!m || !m.b) return null;
   const d = m.b;
-  return html`<div class="grid g3 mt"><${Card} cls="span2" title="Income and expenses" sub=${'12 months, ' + d.currency} right=${html`<${Legend} series=${FLOW} />`}><${TrendChart} data=${d.trend} cur=${d.currency} onPick=${() => nav('finance')} /></${Card}>
+  return html`<div class="grid g3 mt"><${Card} cls="span2" title="Income and expenses" sub=${'12 months, ' + d.currency} right=${html`<${Legend} series=${FLOW} />`}><${TrendChart} height=${300} data=${d.trend} cur=${d.currency} onPick=${() => nav('finance')} /></${Card}>
     <${Card} title="Where the money went" sub="this month">${d.expenseByCategory.length ? html`<${Donut} rows=${d.expenseByCategory.map((r) => ({ ...r, value: r.amount }))} label="Spent" format=${(v, big) => (big ? short(v) : money(v, d.currency))} onPick=${(r) => r.id && nav(`finance/transactions?kind=expense&category=${r.id}`)} />` : html`<p class="muted">Nothing spent yet this month.</p>`}</${Card}></div>`;
 }
 
