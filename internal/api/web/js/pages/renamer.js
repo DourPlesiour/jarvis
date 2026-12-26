@@ -1,6 +1,6 @@
 import { html, useState, useEffect, useRef, Page, Card, Btn, Icon, Banner, Empty, Table, Toggle, PathField, Progress, StatusPill, LevelPill, confirmBox, useJob, post, bytes, num, toast, toastError, safetyAck, undoOperation, pickFiles, reveal } from '../core.js';
 
-const defaults = {
+export const defaults = {
   find: '', replace: '', useRegex: false, caseSensitive: false, firstOnly: false,
   removeChars: '', removeDigits: false, removeSymbols: false, removeNonAscii: false, removeBracketed: false, spacesTo: '', collapseSpaces: false,
   case: 'none', prefix: '', suffix: '',

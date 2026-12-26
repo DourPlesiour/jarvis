@@ -180,7 +180,7 @@ export function FinSettings({ F }) {
           <label class="fld">Default fixed fee<input class="inp" inputmode="decimal" value=${s.defaultTaxFixed || ''} placeholder="e.g. 0.30" onInput=${(e) => u('defaultTaxFixed', e.target.value)} /></label>
           <label class="fld">Who keeps it<select class="inp" value=${s.defaultTaxMode || 'gateway'} onChange=${(e) => u('defaultTaxMode', e.target.value)}>
             <option value="gateway">Payment gateway / card company (not my income)</option><option value="collect">I receive it (counts as paid to me)</option></select></label>
-          <label class="fld">Payments usually go to<${AccountSelect} accounts=${F.meta.accounts} env="business" value=${s.defaultDepositAccount} placeholder="Ask each time" onChange=${(id) => u('defaultDepositAccount', id)} /></label>
+          <label class="fld">Payments usually go to<${AccountSelect} accounts=${F.meta.accounts} env="business" both value=${s.defaultDepositAccount} placeholder="Ask each time" onChange=${(id) => u('defaultDepositAccount', id)} /></label>
         </div>
         <p class="small">Next number: <b class="mono">${F.meta.nextInvoiceNumber}</b> <a onClick=${counter}>change sequence</a> <span class="tiny faint">— numbers are never reused.</span></p>
         <label class="fld">Payment instructions<textarea class="inp" rows="3" value=${s.defaultPaymentInstructions} placeholder="Bank name, account name & number, SWIFT/routing, or PayPal/Wise/Payoneer details" onInput=${(e) => u('defaultPaymentInstructions', e.target.value)}></textarea></label>

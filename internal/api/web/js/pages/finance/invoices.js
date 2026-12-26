@@ -132,7 +132,7 @@ export function InvoiceEditor({ F, invoice, preset, close }) {
           <label class="fld">Currency<${CurSelect} value=${v.currency} onChange=${(c) => u('currency', c)} disabled=${invoice && invoice.paid !== '0.00'} /></label>
           <label class="fld">Invoice date<input class="inp" type="date" value=${v.issueDate} onInput=${(e) => u('issueDate', e.target.value)} /></label>
           <label class="fld">Due date<input class="inp" type="date" value=${v.dueDate} onInput=${(e) => u('dueDate', e.target.value)} /></label>
-          <label class="fld">Payments go to (default)<${AccountSelect} accounts=${F.meta.accounts} env="business" value=${v.depositAccountId} placeholder="Ask when recording" onChange=${(id) => u('depositAccountId', id)} /></label>
+          <label class="fld">Payments go to (default)<${AccountSelect} accounts=${F.meta.accounts} env="business" both value=${v.depositAccountId} placeholder="Ask when recording" onChange=${(id) => u('depositAccountId', id)} /></label>
           <label class="fld">Income category<${CategorySelect} categories=${F.meta.categories} env="business" kind="income" value=${v.incomeCategoryId} label="Service Income (default)" onChange=${(id) => u('incomeCategoryId', id)} /></label>
         </div>
         <div class="row tiny faint"><${Icon} n="calendar" cls="sm" />Due in: ${[7, 14, 30].map((n) => html`<a onClick=${() => u('dueDate', addDays(v.issueDate, n))}>${n} days</a>`)}</div>

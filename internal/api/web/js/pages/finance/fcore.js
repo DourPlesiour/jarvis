@@ -1,5 +1,6 @@
 // Shared Finance helpers and controls.
-import { html, useState, useEffect, useRef, Icon, Btn, Modal, openModal, confirmBox, toast, toastError, api, get, post, getToken, ApiError } from '../../core.js';
+import { html, useState, useEffect, useRef, Icon, Btn, Modal, openModal, confirmBox, toast, toastError, api, get, post, dl, ApiError } from '../../core.js';
+import { Columns } from '../../charts.js';
 
 export const SYM = { BDT: '৳', USD: '$', AUD: 'A$' };
 export const CURS = ['BDT', 'USD', 'AUD'];
@@ -55,8 +56,7 @@ export const STATUS = {
 };
 export function InvStatus({ s }) { const [l, k] = STATUS[s] || [s, '']; return html`<span class=${'pill ' + k}>${l}</span>`; }
 
-/** Download URL for API files (the token travels as ?t=). */
-export const dl = (path) => path + (path.includes('?') ? '&' : '?') + 't=' + encodeURIComponent(getToken());
+export { dl };
 
 /**
  * Saves with the server's duplicate protection: a 409 shows the warning and,
@@ -83,7 +83,13 @@ export function MoneyInput({ value, onChange, cur, placeholder = '0.00', autofoc
 export function CurSelect({ value, onChange, disabled }) {
   return html`<select class="inp" value=${value} disabled=${disabled} onChange=${(e) => onChange(e.target.value)}>${CURS.map((c) => html`<option value=${c}>${c} (${SYM[c]})</option>`)}</select>`;
 }
-export function AccountSelect({ accounts, value, onChange, env, placeholder = 'Choose an account…', exclude }) {
+/** both: also offer the other ledger's accounts, listed under their own heading. */
+export function AccountSelect({ accounts, value, onChange, env, placeholder = 'Choose an account…', exclude, both }) {
+  if (both && env && env !== 'all') {
+    const all = (accounts || []).filter((a) => !a.archived && a.id !== exclude);
+    const grp = (e) => { const l = all.filter((a) => a.env === e); return l.length > 0 && html`<optgroup label=${ENV_LABEL[e] + ' accounts'}>${l.map((a) => html`<option value=${a.id}>${a.name} · ${a.currency}</option>`)}</optgroup>`; };
+    return html`<select class="inp" value=${value || ''} onChange=${(e) => onChange(Number(e.target.value) || 0)}><option value="">${placeholder}</option>${grp(env)}${grp(env === 'personal' ? 'business' : 'personal')}</select>`;
+  }
   const list = (accounts || []).filter((a) => !a.archived && (!env || env === 'all' || a.env === env) && a.id !== exclude);
   return html`<select class="inp" value=${value || ''} onChange=${(e) => onChange(Number(e.target.value) || 0)}>
     <option value="">${placeholder}</option>
@@ -181,28 +187,14 @@ export function convert(minor, from, to, rates) {
 
 // ---------------------------------------------------------------- charts (SVG, flat 2D)
 
-/** Grouped monthly bars: income (green) vs expenses (red). */
-export function TrendChart({ data, cur, height = 190, onPick }) {
-  const max = Math.max(1, ...data.flatMap((d) => [d.income, d.expense]));
-  const W = 640, H = height, padL = 52, padB = 22, padT = 8;
-  const bw = (W - padL - 8) / data.length;
-  const y = (v) => H - padB - (v / max) * (H - padB - padT);
-  const ticks = [0, 0.5, 1].map((f) => f * max);
-  const mlabel = (m) => new Date(m + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'short' });
-  return html`<svg class="fin-chart" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label="Monthly income and expenses">
-    ${ticks.map((t) => html`<g><line x1=${padL} x2=${W - 4} y1=${y(t)} y2=${y(t)} class="grid-l" /><text x=${padL - 6} y=${y(t) + 4} class="ax" text-anchor="end">${short(t)}</text></g>`)}
-    ${data.map((d, i) => {
-      const x = padL + i * bw;
-      const w = Math.max(3, (bw - 10) / 2);
-      return html`<g class="col" onClick=${() => onPick && onPick(d.month)}>
-        <title>${mlabel(d.month)} ${d.month.slice(0, 4)} — income ${money(d.income, cur)}, expenses ${money(d.expense, cur)}</title>
-        <rect x=${x + 4} y=${y(d.income)} width=${w} height=${Math.max(0, H - padB - y(d.income))} class="inc" rx="2" />
-        <rect x=${x + 5 + w} y=${y(d.expense)} width=${w} height=${Math.max(0, H - padB - y(d.expense))} class="exp" rx="2" />
-        <text x=${x + bw / 2} y=${H - 6} class="ax" text-anchor="middle">${mlabel(d.month)}</text></g>`;
-    })}
-  </svg>`;
+export const FLOW = [{ key: 'income', name: 'Income', color: 'var(--c1)' }, { key: 'expense', name: 'Expenses', color: 'var(--c2)' }];
+/** Monthly income next to expenses. */
+export function TrendChart({ data, cur, height = 200, onPick }) {
+  const at = (m, o) => new Date(m + '-01T00:00:00').toLocaleDateString('en-GB', o);
+  return html`<${Columns} label="Monthly income and expenses" height=${height} series=${FLOW} format=${(v) => money(v, cur)} tick=${short} onPick=${onPick && ((d) => onPick(d.month))}
+    data=${data.map((d) => ({ ...d, label: at(d.month, { month: 'short' }), title: at(d.month, { month: 'long', year: 'numeric' }) }))} />`;
 }
-function short(v) {
+export function short(v) {
   const a = Math.abs(v) / 100;
   if (a >= 1e7) return (a / 1e6).toFixed(0) + 'M';
   if (a >= 1e6) return (a / 1e6).toFixed(1) + 'M';

@@ -19,7 +19,7 @@ function RecurringEditor({ F, item, close }) {
       <label class="fld">Title<input class="inp" autofocus value=${v.title} placeholder="e.g. Rent, Salary, Netflix, Retainer — Acme" onInput=${(e) => u('title', e.target.value)} /></label>
       <div class="grid g2">
         <label class="fld">Amount<div class="row"><${MoneyInput} value=${v.amount} cur=${v.currency} onChange=${(x) => u('amount', x)} /><span style="width:120px"><${CurSelect} value=${v.currency} onChange=${(c) => u('currency', c)} /></span></div></label>
-        <label class="fld">Account<${AccountSelect} accounts=${F.meta.accounts} env=${v.env} value=${v.accountId} placeholder="Choose when recording" onChange=${(id) => u('accountId', id)} /></label>
+        <label class="fld">Account<${AccountSelect} accounts=${F.meta.accounts} env=${v.env} both value=${v.accountId} placeholder="Choose when recording" onChange=${(id) => u('accountId', id)} /></label>
         <label class="fld">Repeats<select class="inp" value=${v.freq} onChange=${(e) => u('freq', e.target.value)}>${FREQ.map(([k, l]) => html`<option value=${k}>${l}</option>`)}</select></label>
         <label class="fld">${v.freq === 'custom' ? 'Every how many days' : 'Every'}<input class="inp" type="number" min="1" value=${v.every} onInput=${(e) => u('every', e.target.value)} /></label>
         <label class="fld">First date<input class="inp" type="date" value=${v.startDate} onInput=${(e) => u('startDate', e.target.value)} /></label>
@@ -43,7 +43,7 @@ function PostDialog({ F, item, date, close }) {
     footer=${html`<${Btn} onClick=${() => close()}>Cancel</${Btn}><${Btn} kind="primary" busy=${busy} onClick=${save}>Record</${Btn}>`}>
     <div class="grid g2"><label class="fld">Amount (${item.currency})<${MoneyInput} value=${v.amount} cur=${item.currency} onChange=${(x) => setV({ ...v, amount: x })} /></label>
       <label class="fld">Due date<input class="inp" value=${fmtDate(date)} disabled /></label>
-      <label class="fld">Account<${AccountSelect} accounts=${F.meta.accounts} env=${item.env} value=${v.accountId} onChange=${(id) => setV({ ...v, accountId: id })} /></label></div>
+      <label class="fld">Account<${AccountSelect} accounts=${F.meta.accounts} env=${item.env} both value=${v.accountId} onChange=${(id) => setV({ ...v, accountId: id })} /></label></div>
     <p class="tiny faint">It is recorded with the due date. Change the amount if this one was different (for example a utility bill).</p>
   </${Modal}>`;
 }

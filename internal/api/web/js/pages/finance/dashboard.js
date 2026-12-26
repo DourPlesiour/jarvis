@@ -1,7 +1,9 @@
 import { html, useState, useEffect, Card, Btn, Icon, Banner, Empty, Seg, toastError, get, post, openModal } from '../../core.js';
-import { money, amt, fmtDate, iso, PRESETS, presetRange, CURS, TrendChart, HBars, InvStatus, ENV_LABEL, readableRate, fmtRate, quotePair } from './fcore.js';
+import { money, amt, fmtDate, iso, PRESETS, presetRange, CURS, TrendChart, FLOW, short, ENV_LABEL, readableRate, fmtRate, quotePair } from './fcore.js';
 
 import { InvoiceView } from './invoices.js';
+import { BetweenCard } from './share.js';
+import { Donut, Legend } from '../../charts.js';
 
 /** Expected cash for the next 90 days, with the payments that move it. */
 function Forecast({ F, currency }) {
@@ -18,7 +20,7 @@ function Forecast({ F, currency }) {
   const p = at != null && f.points[at];
   const ev = p ? f.events.filter((e) => e.date === p.date) : [];
   const day = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-  return html`<${Card} cls="span2" title="Cash forecast" sub="next 90 days" right=${html`<span class="legend"><i style="background:var(--accent)"></i>Expected <i style="background:var(--text-3)"></i>Without everyday spending</span>`}>
+  return html`<${Card} cls="span2" title="Cash forecast" sub="next 90 days" right=${html`<span class="legend"><span><i style="background:var(--accent)"></i>Expected</span><span><i style="background:var(--text-3)"></i>Without everyday spending</span></span>`}>
     <p class="muted" style="margin:0 0 8px">${f.negativeOn ? html`<b class="bad">Cash may run out around ${fmtDate(f.negativeOn)}.</b>` : html`Lowest point: <b>${money(f.lowest, f.currency)}</b> on ${fmtDate(f.lowestOn)}.`} Ends at about ${money(f.end, f.currency)}.</p>
     <div class="fc" onMouseMove=${move} onMouseLeave=${() => setAt(null)}><svg viewBox=${`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label=${`Expected cash from ${money(f.start, f.currency)} to ${money(f.end, f.currency)}`}>
       ${[hi, (hi + lo) / 2].map((v) => html`<line class="gl" x1=${L} x2=${W - 8} y1=${y(v)} y2=${y(v)} vector-effect="non-scaling-stroke" />`)}<line class=${lo < 0 ? 'zero' : 'gl'} x1=${L} x2=${W - 8} y1=${y(0)} y2=${y(0)} vector-effect="non-scaling-stroke" />
@@ -118,14 +120,15 @@ export function FinDashboard({ F }) {
       Start by adding the places your money lives — cash, bank accounts, bKash, Nagad, PayPal, Wise — with their current balances.</${Empty}></${Card}>` : html`
     <div class=${'grid kpis ' + (d.kpis.length === 6 ? 'g6' : 'g5')}>${d.kpis.map((k) => html`<${KpiCard} k=${k} F=${F} prevLabel=${prevLabel} />`)}</div>
     <div class="grid g3 mt">
-      <${Card} cls="span2" title="Income and expenses" sub=${'last 12 months · ' + d.currency} right=${html`<span class="legend"><i class="inc"></i>Income <i class="exp"></i>Expenses</span>`}>
+      <${Card} cls="span2" title="Income and expenses" sub=${'last 12 months · ' + d.currency} right=${html`<${Legend} series=${FLOW} />`}>
         <${TrendChart} data=${d.trend} cur=${d.currency} onPick=${(m) => { const [y, mo] = m.split('-').map(Number); setPreset('custom'); setRange([m + '-01', iso(new Date(y, mo, 0))]); }} />
         <p class="tiny faint">Click a month to look at it. Converted at each entry's own frozen rate; transfers excluded.</p>
       </${Card}>
       <${Card} title="Where the money went" sub=${d.currency} right=${html`<a onClick=${() => F.go('reports', { id: 'expense' })}>Report</a>`}>
-        ${d.expenseByCategory.length ? html`<${HBars} rows=${d.expenseByCategory} cur=${d.currency} onPick=${(r) => r.id && F.go('transactions', { kind: 'expense', category: r.id, from: d.from, to: d.to })} />` : html`<p class="muted small">No expenses in this period.</p>`}
+        ${d.expenseByCategory.length ? html`<${Donut} rows=${d.expenseByCategory.map((r) => ({ ...r, value: r.amount }))} label="Spent" format=${(v, big) => (big ? short(v) : money(v, d.currency))} onPick=${(r) => r.id && F.go('transactions', { kind: 'expense', category: r.id, from: d.from, to: d.to })} />` : html`<p class="muted small">No expenses in this period.</p>`}
       </${Card}>
     </div>
+    <${BetweenCard} F=${F} list=${d.between} cls="mt" />
     <div class="grid g3 mt"><${Forecast} F=${F} currency=${d.currency} /><${Insights} F=${F} currency=${d.currency} /></div>
     <div class="grid g3 mt">
       <${FxCard} fx=${d.fx} F=${F} />

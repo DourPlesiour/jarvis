@@ -1,6 +1,6 @@
 // Finance & Accounting module : personal and business ledgers,
 // invoices, bills, recurring items, budgets, reports and backups.
-import { html, useState, useEffect, useCallback, Page, Btn, Icon, Banner, Tabs, Seg, openModal, toast, toastError, get, post } from '../core.js';
+import { html, useState, useEffect, useCallback, Page, Btn, Icon, Banner, Tabs, Seg, Menu, openModal, toast, toastError, get, post } from '../core.js';
 import { ENV_LABEL } from './finance/fcore.js';
 import { FinDashboard } from './finance/dashboard.js';
 import { Transactions, TxEditor, TransferEditor } from './finance/transactions.js';
@@ -15,12 +15,12 @@ const TABS = [
   { id: 'dashboard', label: 'Overview', icon: 'layout-dashboard', C: FinDashboard },
   { id: 'transactions', label: 'Transactions', icon: 'banknote', C: Transactions },
   { id: 'invoices', label: 'Invoices', icon: 'receipt', C: Invoices },
-  { id: 'bills', label: 'Bills', icon: 'file-text', C: Bills },
-  { id: 'contacts', label: 'Customers & vendors', icon: 'users', C: Contacts },
-  { id: 'accounts', label: 'Accounts', icon: 'wallet', C: Accounts },
-  { id: 'planning', label: 'Recurring & budgets', icon: 'repeat', C: Planning },
+  { id: 'bills', label: 'Bills', icon: 'file-text', C: Bills, top: 'Bills & plans' },
+  { id: 'planning', label: 'Recurring and budgets', icon: 'repeat', C: Planning, in: 'bills' },
+  { id: 'accounts', label: 'Accounts', icon: 'wallet', C: Accounts, top: 'Accounts & people' },
+  { id: 'contacts', label: 'Customers and vendors', icon: 'users', C: Contacts, in: 'accounts' },
   { id: 'reports', label: 'Reports', icon: 'chart-column', C: Reports },
-  { id: 'settings', label: 'Settings & backup', icon: 'settings', C: FinSettings },
+  { id: 'settings', label: 'Settings', icon: 'settings', C: FinSettings },
 ];
 
 function parseRoute() {
@@ -85,16 +85,17 @@ export function Finance({ ctx }) {
     },
   };
   const tab = TABS.find((t) => t.id === route.tab) || TABS[0];
+  const pair = TABS.filter((t) => (t.in || t.id) === (tab.in || tab.id));
   const lockNow = async () => { await post('/api/finance/lock/lock').catch(toastError); setLocked(true); };
-  return html`<${Page} title="Finance" sub=${tab.id === 'dashboard' ? (env === 'all' ? 'Personal and business together (read-only totals). Switch to one ledger to add entries.' : ENV_LABEL[env] + ' finance — figures in ' + cur + ' unless shown otherwise.') : null}
-    actions=${html`<${Seg} value=${env} onChange=${setEnv} options=${[{ id: 'personal', label: 'Personal' }, { id: 'business', label: 'Business' }, { id: 'all', label: 'Consolidated' }]} />
+  return html`<${Page} title="Finance" 
+    actions=${html`<${Seg} value=${env} onChange=${setEnv} options=${[{ id: 'personal', label: 'Personal' }, { id: 'business', label: 'Business' }, { id: 'all', label: 'Both' }]} />
       <${Btn} icon="arrow-down-left" onClick=${() => F.actions.income()}>Income</${Btn}>
       <${Btn} icon="arrow-up-right" onClick=${() => F.actions.expense()}>Expense</${Btn}>
-      <${Btn} icon="file-plus" onClick=${() => F.actions.invoice()}>Invoice</${Btn}>
-      <${Btn} icon="hand-coins" title="Record an invoice payment" onClick=${() => F.actions.payment()}>Payment</${Btn}>
-      <${Btn} icon="arrow-left-right" title="Transfer, Payoneer withdrawal or P2P exchange" onClick=${() => F.actions.transfer()}>Transfer / P2P</${Btn}>
+      <${Menu} kind="primary" icon="plus" label="More" items=${[{ icon: 'file-plus', label: 'New invoice', do: () => F.actions.invoice() }, { icon: 'hand-coins', label: 'Invoice payment', do: () => F.actions.payment() },
+        { icon: 'arrow-left-right', label: 'Transfer', do: () => F.actions.transfer() }, { icon: 'landmark', label: 'Payoneer withdrawal', do: () => F.actions.withdrawal() }, { icon: 'users', label: 'P2P exchange', do: () => F.actions.p2p() }]} />
       ${meta.settings.pinSet && html`<${Btn} kind="ghost" icon="lock" title="Lock Finance" onClick=${lockNow} />`}`}>
-    <${Tabs} value=${tab.id} onChange=${(id) => go(id)} tabs=${TABS.map((t) => ({ id: t.id, label: t.label, icon: t.icon }))} />
+    <${Tabs} value=${tab.in || tab.id} onChange=${(id) => go(id)} tabs=${TABS.filter((t) => !t.in).map((t) => ({ id: t.id, label: t.top || t.label, icon: t.icon }))} />
+    ${pair.length > 1 && html`<div class="mb"><${Seg} value=${tab.id} onChange=${(id) => go(id)} options=${pair} /></div>`}
     <div class="fin" key=${tab.id}><${tab.C} F=${F} /></div>
   </${Page}>`;
 }

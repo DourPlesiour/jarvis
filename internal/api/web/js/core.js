@@ -107,12 +107,43 @@ export function uptime(sec) {
 export const base = (p) => (p || '').split(/[\\/]/).filter(Boolean).pop() || p;
 export const dirname = (p) => { const s = (p || '').replace(/[\\/][^\\/]*$/, ''); return s || p; };
 
+/** Download URL for API files (the token travels as ?t=). */
+export const dl = (path) => path + (path.includes('?') ? '&' : '?') + 't=' + encodeURIComponent(getToken());
+
+export async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return; } catch (_) { /* older way below */ }
+  const t = document.createElement('textarea');
+  t.value = text; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select();
+  const ok = document.execCommand('copy'); t.remove();
+  if (!ok) throw new Error("Windows didn't allow copying. Try again.");
+}
+
+// ---------------------------------------------------------------- sounds
+// Two or three soft notes made on the spot, so there are no sound files.
+let audio = null, soundOn = true, soundVol = 0.5;
+export function setSound(a) { if (a) { soundOn = a.sounds; soundVol = a.volume / 100; } }
+const NOTES = { ok: [[659, 0], [880, 0.09]], bad: [[330, 0], [262, 0.12]], warn: [[523, 0], [523, 0.14]], info: [[740, 0]] };
+export function sound(kind) {
+  if (!soundOn || !NOTES[kind]) return;
+  try {
+    audio = audio || new AudioContext();
+    if (audio.state === 'suspended') { audio.resume(); if (audio.state === 'suspended') return; }
+    for (const [f, at] of NOTES[kind]) {
+      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16 * soundVol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + 0.34);
+    }
+  } catch (_) { /* no sound device */ }
+}
+
 // ---------------------------------------------------------------- toasts
 const toastSubs = new Set();
 let toastList = [];
 export function toast(text, kind = 'info', ms = 5000) {
   const t = { id: Math.random(), text, kind };
-  toastList = [...toastList, t];
+  toastList = [...toastList.slice(-4), t];
+  sound(kind);
   toastSubs.forEach((f) => f(toastList));
   setTimeout(() => { toastList = toastList.filter((x) => x !== t); toastSubs.forEach((f) => f(toastList)); }, ms);
 }
@@ -121,7 +152,7 @@ export function Toasts() {
   const [list, setList] = useState(toastList);
   useEffect(() => { toastSubs.add(setList); return () => toastSubs.delete(setList); }, []);
   const icon = { ok: 'circle-check', bad: 'circle-alert', warn: 'triangle-alert', info: 'info' };
-  return html`<div class="toasts">${list.map((t) => html`<div key=${t.id} class=${'toast ' + t.kind}><${Icon} n=${icon[t.kind] || 'info'} /><div class="grow">${t.text}</div></div>`)}</div>`;
+  return html`<div class="toasts" role="status" aria-live="polite">${list.map((t) => html`<div key=${t.id} class=${'toast ' + t.kind}><${Icon} n=${icon[t.kind] || 'info'} /><div class="grow">${t.text}</div></div>`)}</div>`;
 }
 
 // ---------------------------------------------------------------- modal / confirm
@@ -196,6 +227,19 @@ export function Toggle({ checked, onChange, disabled, label }) {
 }
 export function Tabs({ tabs, value, onChange }) {
   return html`<div class="tabs" role="tablist">${tabs.map((t) => html`<button role="tab" class=${value === t.id ? 'on' : ''} onClick=${() => onChange(t.id)}>${t.icon && html`<${Icon} n=${t.icon} cls="sm" />`}${t.label}${t.count != null && html`<span class="pill">${t.count}</span>`}</button>`)}</div>`;
+}
+/** A button that opens a small list of actions. */
+export function Menu({ label, icon, kind = '', items, title }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const f = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !box.current.contains(e.target)) setOpen(false); };
+    window.addEventListener('mousedown', f); window.addEventListener('keydown', f);
+    return () => { window.removeEventListener('mousedown', f); window.removeEventListener('keydown', f); };
+  }, [open]);
+  return html`<div class="menu" ref=${box}><button type="button" class=${'btn ' + kind} aria-haspopup="menu" aria-expanded=${open} title=${title} onClick=${() => setOpen(!open)}>${icon && html`<${Icon} n=${icon} cls="sm" />`}${label}<${Icon} n="chevron-down" cls="sm" /></button>
+    ${open && html`<div class="menu-l" role="menu">${items.map((it) => html`<button type="button" role="menuitem" onClick=${() => { setOpen(false); it.do(); }}><${Icon} n=${it.icon} />${it.label}</button>`)}</div>`}</div>`;
 }
 export function Seg({ options, value, onChange }) {
   return html`<div class="seg">${options.map((o) => html`<button class=${value === o.id ? 'on' : ''} onClick=${() => onChange(o.id)}>${o.label}</button>`)}</div>`;

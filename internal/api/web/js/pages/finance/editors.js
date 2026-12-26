@@ -22,6 +22,8 @@ export function TxEditor({ F, kind = 'expense', tx, preset = {}, close }) {
   const [fx, setFx] = useState({ usdBdt: '', usdAud: '' });
   const [busy, setBusy] = useState(false);
   const [invoices, setInvoices] = useState([]);
+  const [share, setShare] = useState(0);
+  const them = v.env === 'personal' ? 'business' : 'personal';
   const u = (k, val) => setV((o) => ({ ...o, [k]: val }));
   const acc = F.meta.accounts.find((a) => a.id === v.accountId);
   const cur = v.currency || (acc && acc.currency) || F.cur;
@@ -38,6 +40,10 @@ export function TxEditor({ F, kind = 'expense', tx, preset = {}, close }) {
       const body = { ...v, id: tx ? tx.id : 0, currency: cur, clientRef: ref, accountAmount: cross ? v.accountAmount : '' };
       if (rates && (fx.usdBdt || fx.usdAud)) body.fx = fx;
       const r = await saveConfirm('/api/finance/transactions', body);
+      if (!tx && share > 0 && r.id) {
+        try { await post(`/api/finance/transactions/${r.id}/split`, { amount: plain(Math.round((toMinor(r.amount) * share) / 100)) }); }
+        catch (e) { toast('Saved, but not split: ' + e.message, 'warn', 8000); close(r); return; }
+      }
       toast((v.kind === 'income' ? 'Income' : 'Expense') + (tx ? ' updated' : ' saved'), 'ok', 2500);
       close(r);
     } catch (e) { toastError(e); } finally { setBusy(false); }
@@ -58,14 +64,16 @@ export function TxEditor({ F, kind = 'expense', tx, preset = {}, close }) {
     footer=${html`<${Btn} onClick=${() => close()}>Cancel</${Btn}><${Btn} kind="primary" busy=${busy} onClick=${save}>${tx ? 'Save changes' : 'Save'}</${Btn}>`}>
     <div class="col">
       ${!tx && html`<div class="row"><${Seg} value=${v.kind} onChange=${(k) => setV({ ...v, kind: k, categoryId: 0, contactId: 0, invoiceId: 0 })} options=${[{ id: 'income', label: 'Income' }, { id: 'expense', label: 'Expense' }]} />
-        <span class="grow"></span><${Seg} value=${v.env} onChange=${(e) => setV({ ...v, env: e, accountId: 0, categoryId: 0, contactId: 0, invoiceId: 0 })} options=${[{ id: 'personal', label: 'Personal' }, { id: 'business', label: 'Business' }]} /></div>`}
+        <span class="grow"></span><${Seg} value=${v.env} onChange=${(e) => setV({ ...v, env: e, categoryId: 0, contactId: 0, invoiceId: 0 })} options=${[{ id: 'personal', label: 'Personal' }, { id: 'business', label: 'Business' }]} /></div>`}
       <label class="fld">Title<input class="inp" autofocus value=${v.title} placeholder=${v.kind === 'income' ? 'e.g. Client payment — March video' : 'e.g. Adobe Creative Cloud'} onInput=${(e) => u('title', e.target.value)} onBlur=${suggest} />${hint && html`<span class="tiny faint">${hint}</span>`}</label>
       <div class="grid g2">
         <label class="fld">Amount<div class="row"><${MoneyInput} value=${v.amount} cur=${cur} onChange=${(x) => u('amount', x)} /><span style="width:120px"><${CurSelect} value=${cur} onChange=${(c) => u('currency', c)} disabled=${isPayment} /></span></div></label>
         <label class="fld">Date<input class="inp" type="date" value=${v.date} onInput=${(e) => u('date', e.target.value)} /></label>
-        <label class="fld">${v.kind === 'income' ? 'Account credited' : 'Paid from'}<${AccountSelect} accounts=${F.meta.accounts} env=${v.env} value=${v.accountId} onChange=${(id) => u('accountId', id)} /></label>
+        <label class="fld">${v.kind === 'income' ? 'Account credited' : 'Paid from'}<${AccountSelect} accounts=${F.meta.accounts} env=${v.env} both value=${v.accountId} onChange=${(id) => u('accountId', id)} /></label>
         <label class="fld">Category<${CategorySelect} categories=${F.meta.categories} env=${v.env} kind=${v.kind} value=${v.categoryId} onChange=${(id) => u('categoryId', id)} /></label>
       </div>
+      ${acc && acc.env !== v.env && html`<p class="hint"><${Icon} n="arrow-left-right" cls="sm" /> ${v.kind === 'income' ? 'Arrives in' : 'Paid from'} your ${ENV_LABEL[acc.env]} account, counts as ${ENV_LABEL[v.env]}. Jarvis tracks what one side owes the other.</p>`}
+      ${!tx && html`<div class="row wrap small"><span class="muted">Share with ${ENV_LABEL[them]}</span><div class="chips">${[0, 20, 50, 80].map((p) => html`<button type="button" class=${'chip-b' + (share === p ? ' on' : '')} onClick=${() => setShare(p)}>${p ? p + '%' : 'No'}</button>`)}</div>${share > 0 && toMinor(v.amount) > 0 && html`<span class="faint">${money(Math.round((toMinor(v.amount) * share) / 100), cur)} counts as ${ENV_LABEL[them]}</span>`}</div>`}
       ${cross && html`<div class="fx-sec"><div class="fx-sec-h"><${Icon} n="arrow-left-right" cls="sm" /> Currency conversion <span class="faint small">${cur} → ${acc.currency}</span></div>
         <${RateBox} amount=${v.amount} cur=${cur} accCur=${acc.currency} accName=${acc.name} value=${v.accountAmount} onChange=${(x) => u('accountAmount', x)}
           rates=${fx.usdBdt && fx.usdAud ? fx : (tx && tx.fx && tx.fx.usdBdt ? tx.fx : F.meta.rates.current)} dir=${v.kind === 'income' ? 'in' : 'out'} /></div>`}
@@ -178,7 +186,7 @@ export function PaymentDialog({ F, invoice, close }) {
       <div class="grid g2">
         <label class="fld">${inv && inv.taxMode === 'gateway' && inv.totals.tax !== '0.00' ? 'Amount that reached you, after the fee' : 'Amount received'} (${inv ? inv.currency : '…'})<${MoneyInput} value=${v.amount} cur=${inv && inv.currency} onChange=${(x) => u('amount', x)} /></label>
         <label class="fld">Date received<input class="inp" type="date" value=${v.date} onInput=${(e) => u('date', e.target.value)} /></label>
-        <label class="fld">Paid into<${AccountSelect} accounts=${F.meta.accounts} env="business" value=${v.accountId} onChange=${(id) => u('accountId', id)} /></label>
+        <label class="fld">Paid into<${AccountSelect} accounts=${F.meta.accounts} env="business" both value=${v.accountId} onChange=${(id) => u('accountId', id)} /></label>
         <label class="fld">Method<${MethodInput} value=${v.method} onChange=${(x) => u('method', x)} /></label>
       </div>
       ${cross && html`<div class="fx-sec"><div class="fx-sec-h"><${Icon} n="arrow-left-right" cls="sm" /> Currency conversion <span class="faint small">${inv.currency} → ${acc.currency}</span></div>
@@ -227,7 +235,7 @@ export function BillPayDialog({ F, bill, close }) {
       <div class="grid g2">
         <label class="fld">Amount paid (${bill.currency})<${MoneyInput} value=${v.amount} cur=${bill.currency} onChange=${(x) => u('amount', x)} /></label>
         <label class="fld">Date<input class="inp" type="date" value=${v.date} onInput=${(e) => u('date', e.target.value)} /></label>
-        <label class="fld">Paid from<${AccountSelect} accounts=${F.meta.accounts} env=${bill.env} value=${v.accountId} onChange=${(id) => u('accountId', id)} /></label>
+        <label class="fld">Paid from<${AccountSelect} accounts=${F.meta.accounts} env=${bill.env} both value=${v.accountId} onChange=${(id) => u('accountId', id)} /></label>
         <label class="fld">Method<${MethodInput} value=${v.method} onChange=${(x) => u('method', x)} /></label>
       </div>
       ${cross && html`<div class="fx-sec"><div class="fx-sec-h"><${Icon} n="arrow-left-right" cls="sm" /> Currency conversion <span class="faint small">${bill.currency} → ${acc.currency}</span></div>

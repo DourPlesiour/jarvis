@@ -2,7 +2,8 @@
 import { html, useState, useEffect, Page, Card, Btn, Icon, Bar, Empty, Loading, ErrorBox, StatusPill, useLoad, get, post, bytes, num, ago, toast, toastError, undoOperation } from '../core.js';
 import { useWork, TaskRow, QuickTask, hm } from '../work-ui.js';
 import { TimerCard } from './work.js';
-import { money } from './finance/fcore.js';
+import { money, short, FLOW, TrendChart } from './finance/fcore.js';
+import { Donut, Legend } from '../charts.js';
 
 const hello = () => { const h = new Date().getHours(); return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
 const tone = (p) => (p >= 0.75 ? 'var(--ok)' : p >= 0.5 ? 'var(--warn)' : 'var(--bad)');
@@ -23,30 +24,44 @@ function Brief({ r, nav }) {
       : html`<${Empty} icon="circle-check" title="Nothing needs you">Storage, backups, memory and money all look fine.</${Empty}>`}</div></div>`;
 }
 
-function Money({ nav }) {
+/** Finance figures for this month, or null while loading, locked or unused. */
+function useMoney() {
   const [d, setD] = useState(null);
   const load = async () => {
     try {
       const [b, f] = await Promise.all([get('/api/finance/dashboard?env=all'), get('/api/finance/forecast?env=all&days=60')]);
-      setD(b.balances.length ? { k: Object.fromEntries(b.kpis.map((x) => [x.key, x])), f } : { none: true });
-    } catch (e) { setD(e.status === 423 ? { locked: true } : null); }
+      setD(b.balances.length ? { k: Object.fromEntries(b.kpis.map((x) => [x.key, x])), f, b } : { none: true });
+    } catch (e) { setD(e.status === 423 ? { locked: true } : { none: true }); }
   };
   useEffect(() => { load(); window.addEventListener('jarvis:changed', load); return () => window.removeEventListener('jarvis:changed', load); }, []);
-  if (!d || d.none) return null;
-  if (d.locked) return html`<div class="card row mt"><${Icon} n="lock" cls="faint" /><span class="grow muted">Finance is locked, so figures are hidden.</span><${Btn} size="sm" onClick=${() => nav('finance')}>Unlock</${Btn}></div>`;
-  const { k, f } = d;
-  const cell = (label, v, cur, s, page, cls) => html`<button onClick=${() => nav(page)}><span class="k">${label}</span><span class=${'v ellip ' + (cls || '')}>${money(v, cur)}</span><span class="s ellip">${s}</span></button>`;
-  const vs = (x) => (x.prev ? `${x.value >= x.prev ? '+' : '−'}${Math.round(Math.abs((x.value - x.prev) / x.prev) * 100)}% on the period before` : 'This month');
-  const lo = Math.min(0, ...f.points.map((p) => p.expected)), hi = Math.max(1, ...f.points.map((p) => p.expected));
-  const line = f.points.map((p, i) => `${(i / (f.points.length - 1)) * 200},${38 - ((p.expected - lo) / (hi - lo)) * 34}`).join(' ');
-  return html`<section class="card strip mt" aria-label="Money">
-    ${cell('Cash', k.balance.value, k.balance.currency, 'In all accounts', 'finance/accounts')}
-    ${cell('Received', k.income.value, k.income.currency, vs(k.income), 'finance/transactions?kind=income')}
-    ${cell('Spent', k.expense.value, k.expense.currency, vs(k.expense), 'finance/transactions?kind=expense')}
-    ${cell('Owed to you', k.receivables.value, k.receivables.currency, 'Unpaid invoices', 'finance/invoices?status=open')}
-    <button onClick=${() => nav('finance')} title="Expected cash over the next 60 days"><span class="k">Next 60 days</span><svg viewBox="0 0 200 40" preserveAspectRatio="none" style="width:100%;height:26px;display:block" aria-hidden="true"><polyline points=${line} fill="none" stroke=${f.negativeOn ? 'var(--bad)' : 'var(--accent)'} stroke-width="2" vector-effect="non-scaling-stroke" /></svg>
-      <span class=${'s ' + (f.negativeOn ? 'bad' : '')}>${f.negativeOn ? 'Runs out around ' + new Date(f.negativeOn).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'Lowest ' + money(f.lowest, f.currency)}</span></button>
-  </section>`;
+  return d;
+}
+
+function Kpi({ icon, label, value, note, tone: t, onClick, spark }) {
+  return html`<button class="card kpi5" onClick=${onClick}><span class="k"><span class="ico"><${Icon} n=${icon} /></span>${label}</span><span class="v ellip">${value}</span><span class=${'s ellip ' + (t || '')}>${note}</span>${spark}</button>`;
+}
+
+function Kpis({ m, score, nav }) {
+  const vs = (x, upGood) => { if (!x.prev) return ['This month', '']; const p = Math.round(((x.value - x.prev) / Math.abs(x.prev)) * 100); return [`${p > 0 ? '▲ ' : p < 0 ? '▼ ' : ''}${Math.abs(p)}% vs the days before`, p === 0 ? '' : (p > 0) === upGood ? 'ok' : 'bad']; };
+  const cells = [html`<${Kpi} icon="gauge" label="PC health" value=${score ? score.score + ' / 100' : '…'} note=${score ? score.grade : ''} onClick=${() => nav('monitor')} />`];
+  if (m && m.k) {
+    const { k, f } = m, inc = vs(k.income, true), exp = vs(k.expense, false);
+    const pts = f.points.map((p) => p.expected), lo = Math.min(0, ...pts), hi = Math.max(1, ...pts);
+    const line = pts.map((v, i) => `${(i / (pts.length - 1)) * 200},${26 - ((v - lo) / (hi - lo)) * 24}`).join(' ');
+    cells.push(html`<${Kpi} icon="wallet" label="Cash" value=${money(k.balance.value, k.balance.currency)} tone=${f.negativeOn ? 'bad' : ''} note=${f.negativeOn ? 'Runs out around ' + new Date(f.negativeOn).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'Next 60 days, lowest ' + money(f.lowest, f.currency)} onClick=${() => nav('finance/accounts')}
+        spark=${html`<svg class="kpi-s" viewBox="0 0 200 28" preserveAspectRatio="none" aria-hidden="true"><polyline points=${line} fill="none" stroke=${f.negativeOn ? 'var(--bad)' : 'var(--c1)'} stroke-width="2" vector-effect="non-scaling-stroke" /></svg>`} />`,
+      html`<${Kpi} icon="arrow-down-left" label="Received" value=${money(k.income.value, k.income.currency)} note=${inc[0]} tone=${inc[1]} onClick=${() => nav('finance/transactions?kind=income')} />`,
+      html`<${Kpi} icon="arrow-up-right" label="Spent" value=${money(k.expense.value, k.expense.currency)} note=${exp[0]} tone=${exp[1]} onClick=${() => nav('finance/transactions?kind=expense')} />`,
+      html`<${Kpi} icon="receipt" label="Owed to you" value=${money(k.receivables.value, k.receivables.currency)} note="Unpaid invoices" onClick=${() => nav('finance/invoices?status=open')} />`);
+  } else if (m) cells.push(html`<${Kpi} icon=${m.locked ? 'lock' : 'wallet'} label="Finance" value=${m.locked ? 'Locked' : 'Not set up'} note=${m.locked ? 'Unlock to see figures' : 'Add your first account'} onClick=${() => nav('finance')} />`);
+  return html`<div class="kpi-row">${cells}</div>`;
+}
+
+function MoneyCharts({ m, nav }) {
+  if (!m || !m.b) return null;
+  const d = m.b;
+  return html`<div class="grid g3 mt"><${Card} cls="span2" title="Income and expenses" sub=${'12 months, ' + d.currency} right=${html`<${Legend} series=${FLOW} />`}><${TrendChart} data=${d.trend} cur=${d.currency} onPick=${() => nav('finance')} /></${Card}>
+    <${Card} title="Where the money went" sub="this month">${d.expenseByCategory.length ? html`<${Donut} rows=${d.expenseByCategory.map((r) => ({ ...r, value: r.amount }))} label="Spent" format=${(v, big) => (big ? short(v) : money(v, d.currency))} onPick=${(r) => r.id && nav(`finance/transactions?kind=expense&category=${r.id}`)} />` : html`<p class="muted">Nothing spent yet this month.</p>`}</${Card}></div>`;
 }
 
 function driveNote(x) {
@@ -62,6 +77,7 @@ export function Dashboard({ ctx }) {
   const { data: brief, reload: reBrief } = useLoad(() => get('/api/insights'));
   const { data: projects, reload: reProj } = useLoad(() => get('/api/work/projects'));
   const { o, at } = useWork();
+  const m = useMoney();
   const refresh = () => { reload(); reBrief(); reProj(); };
   useEffect(() => {
     const t = setInterval(() => { if (!document.hidden) { reload(); reBrief(); } }, 60000);
@@ -73,8 +89,10 @@ export function Dashboard({ ctx }) {
   if (!d) return html`<${Loading} />`;
   const drives = (d.drives || []).filter((x) => x.ready);
   return html`<${Page} title=${hello()} sub=${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} actions=${html`<${Btn} kind="ghost" icon="refresh-cw" busy=${loading} title="Refresh" onClick=${refresh} />`}>
-    <div class="grid g3">
-      <${Card} cls="span2" title="Your PC and your day">${brief ? html`<${Brief} r=${brief} nav=${nav} />` : html`<${Loading} />`}</${Card}>
+    <${Kpis} m=${m} score=${brief} nav=${nav} />
+    <${MoneyCharts} m=${m} nav=${nav} />
+    <div class="grid g3 mt">
+      <${Card} cls="span2" title="Worth doing now">${brief ? html`<${Brief} r=${brief} nav=${nav} />` : html`<${Loading} />`}</${Card}>
       <${Card} title="Work" right=${html`<a onClick=${() => nav('work')}>Open</a>`}>
         ${o && projects ? html`<${TimerCard} o=${o} at=${at} projects=${projects} /><hr class="sep" />
           ${o.dueTasks.slice(0, 5).map((t) => html`<${TaskRow} key=${t.id} t=${t} />`)}
@@ -83,7 +101,6 @@ export function Dashboard({ ctx }) {
           ${o.weekSeconds > 0 && html`<p class="muted small mt-s">${hm(o.todaySeconds)} today, ${hm(o.weekSeconds)} this week</p>`}` : html`<${Loading} />`}
       </${Card}>
     </div>
-    <${Money} nav=${nav} />
     <div class="grid g3 mt">
       <${Card} title="Drives" right=${html`<a onClick=${() => nav('storage')}>Analyse</a>`}>
         ${drives.map((x) => html`<div class="mb"><div class="row"><b>${x.root.replace(/\\$/, '')}</b><span class="muted small ellip grow">${x.label || ''}</span><span class="small">${bytes(x.free)} free</span></div>
