@@ -87,6 +87,8 @@ const (
 	cmdOpen         = 1001
 	cmdTransfer     = 1002
 	cmdExit         = 1003
+	cmdBreakNow     = 1004
+	cmdBreakPause   = 1005
 	wsOverlappedWin = 0x00CF0000
 	cwUseDefault    = 0x80000000
 	imageIcon       = 1
@@ -258,6 +260,12 @@ func wndProc(hwnd, m, wp, lp uintptr) uintptr {
 		h.mu.Unlock()
 		h.showMain(hash)
 		return 0
+	case wmBreakShow:
+		h.showBreak()
+		return 0
+	case wmBreakHide:
+		h.hideBreak()
+		return 0
 	case wmTray:
 		switch uint32(lp) {
 		case wmLButtonUp, wmLButtonDblClk:
@@ -272,6 +280,14 @@ func wndProc(hwnd, m, wp, lp uintptr) uintptr {
 			h.showMain("")
 		case cmdTransfer:
 			h.showMain("transfer")
+		case cmdBreakNow:
+			go h.a.Breaks.TakeNow()
+		case cmdBreakPause:
+			if h.a.Breaks.Status().PausedUntil != "" {
+				h.a.Breaks.Pause(0)
+			} else {
+				h.a.Breaks.Pause(time.Hour)
+			}
 		case cmdExit:
 			h.quitting = true
 			pDestroyWindow.Call(hwnd)
@@ -307,6 +323,13 @@ func (h *host) trayMenu() {
 	}
 	add(cmdOpen, "Open Jarvis")
 	add(cmdTransfer, "Wireless Transfer")
+	pAppendMenuW.Call(menu, mfSeparator, 0, 0)
+	add(cmdBreakNow, "Take an eye break now")
+	if h.a.Breaks.Status().PausedUntil != "" {
+		add(cmdBreakPause, "Resume breaks and reminders")
+	} else {
+		add(cmdBreakPause, "Pause breaks for 1 hour")
+	}
 	pAppendMenuW.Call(menu, mfSeparator, 0, 0)
 	add(cmdExit, "Exit Jarvis")
 	var pt struct{ X, Y int32 }
@@ -401,7 +424,8 @@ func runHost(a *app.App, srv *api.Server, minimized bool) {
 	if set.TrayEnabled || minimized {
 		h.addTray()
 	}
-	a.Notify = func(title, text string) { h.notify(title, text) }
+	a.HostNotify = func(title, text string) { h.notify(title, text) }
+	h.hookBreaks()
 	srv.SetDarkTitleBar = h.setDark
 	go h.listenShowEvent()
 	go h.listenQuitEvent()
@@ -439,6 +463,5 @@ func runHost(a *app.App, srv *api.Server, minimized bool) {
 		pDispatchMessageW.Call(uintptr(unsafe.Pointer(&m)))
 	}
 	h.removeTray()
-	_ = time.Second
 	_ = syscall.EINVAL
 }

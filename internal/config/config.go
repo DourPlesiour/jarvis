@@ -31,6 +31,9 @@ type Settings struct {
 	SafetyLock    bool     `json:"safetyLock"`
 	PersonalRoots []string `json:"personalRoots"`
 
+	Breaks Breaks `json:"breaks"`
+	Alerts Alerts `json:"alerts"`
+
 	OfflineMode bool `json:"offlineMode"` // never use the internet
 
 	// Organizer
@@ -175,6 +178,8 @@ func Defaults(k Known, p Paths) Settings {
 		BackupKeep:             8,
 		HistoryRetainDays:      365,
 		StorageSnapshotHrs:     24,
+		Breaks:                 DefaultBreaks(),
+		Alerts:                 Alerts{Sounds: true, Volume: 50},
 	}
 }
 
@@ -190,6 +195,8 @@ func nonEmpty(v ...string) []string {
 
 // Normalize fills missing or out-of-range values from defaults.
 func (s *Settings) Normalize(d Settings) {
+	s.Breaks.normalize()
+	s.Alerts.normalize()
 	if s.Theme != "dark" && s.Theme != "light" && s.Theme != "system" {
 		s.Theme = d.Theme
 	}

@@ -166,12 +166,8 @@ func (s *Service) SaveRecurring(r Recurring) (*Recurring, error) {
 		r.Mode = "remind"
 	}
 	if r.AccountID > 0 {
-		a, err := loadAcc(s.DB, r.AccountID)
-		if err != nil {
+		if _, err := loadAcc(s.DB, r.AccountID); err != nil {
 			return nil, err
-		}
-		if a.env != r.Env {
-			return nil, userErr("the account belongs to %s finance", a.env)
 		}
 	} else if r.Mode == "auto" {
 		return nil, userErr("automatic recording needs an account")

@@ -471,9 +471,8 @@ func (s *Service) SaveInvoice(in InvoiceInput) (*Invoice, error) {
 		return nil, userErr("the customer's email address doesn't look right")
 	}
 	if in.DepositAccountID > 0 {
-		a, err := loadAcc(s.DB, in.DepositAccountID)
-		if err != nil || a.env != Business {
-			return nil, userErr("the default deposit account must be a Business account")
+		if _, err := loadAcc(s.DB, in.DepositAccountID); err != nil {
+			return nil, err
 		}
 	}
 	if err := s.categoryOK(in.IncomeCategoryID, Business, "income"); err != nil {

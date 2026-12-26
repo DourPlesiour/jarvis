@@ -609,4 +609,34 @@ CREATE TABLE net_log (
 	result TEXT NOT NULL DEFAULT ''
 );
 `,
+
+	// 6 — entries shared between Personal and Business, the Library and breaks.
+	// split_id is the same on every part of a split entry (0 = not split).
+	`
+ALTER TABLE fin_transactions ADD COLUMN split_id INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX ix_fin_tx_split ON fin_transactions(split_id) WHERE split_id > 0;
+
+CREATE TABLE library_items (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	kind TEXT NOT NULL DEFAULT 'prompt' CHECK(kind IN ('prompt','skill','snippet','note','link')),
+	title TEXT NOT NULL,
+	body TEXT NOT NULL DEFAULT '',
+	tags TEXT NOT NULL DEFAULT '',
+	favourite INTEGER NOT NULL DEFAULT 0,
+	uses INTEGER NOT NULL DEFAULT 0,
+	last_used_at TEXT,
+	deleted_at TEXT,
+	created_at TEXT NOT NULL,
+	updated_at TEXT NOT NULL
+);
+CREATE INDEX ix_library_kind ON library_items(deleted_at, kind);
+
+CREATE TABLE break_log (
+	day TEXT NOT NULL,
+	kind TEXT NOT NULL,
+	taken INTEGER NOT NULL DEFAULT 0,
+	skipped INTEGER NOT NULL DEFAULT 0,
+	PRIMARY KEY(day, kind)
+);
+`,
 }

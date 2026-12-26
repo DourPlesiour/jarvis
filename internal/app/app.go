@@ -26,6 +26,7 @@ import (
 	"jarvis/internal/inventory"
 	"jarvis/internal/jobs"
 	"jarvis/internal/launcher"
+	"jarvis/internal/library"
 	"jarvis/internal/organizer"
 	"jarvis/internal/plugins"
 	"jarvis/internal/renamer"
@@ -33,6 +34,7 @@ import (
 	"jarvis/internal/storage"
 	"jarvis/internal/store"
 	"jarvis/internal/transfer"
+	"jarvis/internal/wellbeing"
 	"jarvis/internal/winx"
 	"jarvis/internal/work"
 )
@@ -69,10 +71,14 @@ type App struct {
 	Backup    *backup.Service
 	Finance   *finance.Service
 	Work      *work.Service
+	Library   *library.Service
+	Breaks    *wellbeing.Service
 
 	// Hooks supplied by the window host.
-	Notify    func(title, message string)
-	OwnerHWND func() uintptr
+	HostNotify func(title, message string)
+	OwnerHWND  func() uintptr
+
+	notes noteList
 
 	lastCleanup *cleanup.Result
 	stop        context.CancelFunc
@@ -211,22 +217,26 @@ func (a *App) buildModules() {
 	a.Backup = &backup.Service{DB: db, Guard: a.Guard, Computer: comp}
 	a.Transfer = &transfer.Service{DB: db, Guard: a.Guard, Settings: a.Settings.Get, CertDir: a.Paths.CertDir, Label: comp,
 		Logf: a.Log.Printf, OnEvent: func(kind, msg string) {
-			if a.Notify != nil && (kind == "confirm" || kind == "recording" || kind == "ended") {
+			if kind == "confirm" || kind == "recording" || kind == "ended" {
 				a.Notify("Jarvis · Wireless Transfer", msg)
 			}
 		}}
 	devTransfer(a.Transfer)
 	a.Finance = finance.New(db, a.Paths.DataDir, a.Paths.OutputDocuments(a.Known), a.Log)
-	a.Finance.Notify = func(title, msg string) {
-		if a.Notify != nil {
-			a.Notify(title, msg)
-		}
-	}
+	a.Finance.Notify = a.Notify
 	finance.Recycle = winx.RecycleFiles
 	a.Finance.Offline = func() bool { return a.Settings.Get().OfflineMode }
 	a.Finance.NetLog = a.logRequest
 	a.Work = work.New(db, a.Finance)
-	a.Work.Notify = a.Finance.Notify
+	a.Work.Notify = a.Notify
+	a.Library = &library.Service{DB: db}
+	if a.Breaks == nil { // keep the running timer and window hooks when data is restored
+		a.Breaks = wellbeing.New(db, func() config.Breaks { return a.Settings.Get().Breaks }, a.Log.Printf)
+		a.Breaks.Notify, a.Breaks.Chime = a.Notify, a.Chime
+		a.Breaks.Idle, a.Breaks.Busy, a.Breaks.Lock = winx.IdleTime, busyReason, winx.LockWorkStation
+	} else {
+		a.Breaks.SetDB(db)
+	}
 }
 
 // logRequest records an internet request so Settings › Privacy can show
@@ -299,6 +309,7 @@ func (a *App) LastCleanup() *cleanup.Result {
 func (a *App) StartBackground() {
 	ctx, cancel := context.WithCancel(context.Background())
 	a.stop = cancel
+	go a.runBreaks(ctx)
 	go func() {
 		time.Sleep(20 * time.Second)
 		a.snapshotDB(false)
@@ -323,7 +334,7 @@ func (a *App) tick(ctx context.Context) {
 		}
 	}()
 	set := a.Settings.Get()
-	if notes := a.Organizer.RunDueSchedules(ctx, 0); len(notes) > 0 && a.Notify != nil {
+	if notes := a.Organizer.RunDueSchedules(ctx, 0); len(notes) > 0 {
 		a.Notify("Jarvis · Auto-organise", strings.Join(notes, "\n"))
 	}
 	a.Storage.Drives(set.StorageSnapshotHrs)
@@ -469,7 +480,7 @@ func (a *App) updateNotice() {
 	if json.Unmarshal(b, &u) != nil || u.Shown || u.To != config.Version {
 		return
 	}
-	a.Notices = append(a.Notices, Notice{"info", fmt.Sprintf("Jarvis was updated from %s to %s. Your data was kept. New in 6: Ask Jarvis (Ctrl K), Work & time tracking, Live Monitor, health score and cash forecast. A copy of the previous version is in %s.", u.From, u.To, u.BackupDir)})
+	a.Notices = append(a.Notices, Notice{"info", fmt.Sprintf("Jarvis was updated from %s to %s. Your data was kept. New in 5: a cleaner look, entries shared between Personal and Business, the Library for prompts and skills, eye breaks every 20 minutes (change them in Tools › Breaks), Ask Jarvis (Ctrl K), Work and Live Monitor. A copy of the previous version is in %s.", u.From, u.To, u.BackupDir)})
 	var m map[string]any
 	json.Unmarshal(b, &m)
 	m["shown"] = true

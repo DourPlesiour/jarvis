@@ -62,6 +62,8 @@ type Transaction struct {
 	BillTitle     string            `json:"billTitle"`
 	RecurringID   int64             `json:"recurringId"`
 	TransferID    int64             `json:"transferId"`
+	SplitID       int64             `json:"splitId"`
+	AccountEnv    string            `json:"accountEnv"`
 	PaymentMethod string            `json:"paymentMethod"`
 	Description   string            `json:"description"`
 	Project       string            `json:"project"`
@@ -76,7 +78,7 @@ const txSelect = `SELECT t.id,t.env,t.kind,t.flow,t.title,t.date,t.account_id,CO
 	COALESCE(t.category_id,0),COALESCE(c.name,''),COALESCE(t.contact_id,0),COALESCE(p.name,''),COALESCE(t.invoice_id,0),COALESCE(i.number,''),
 	COALESCE(t.bill_id,0),COALESCE(b.title,''),COALESCE(t.recurring_id,0),COALESCE(t.transfer_id,0),t.payment_method,t.description,t.project,
 	(SELECT COUNT(*) FROM fin_attachments x WHERE x.owner_type='transaction' AND x.owner_id=t.id AND x.deleted_at IS NULL),
-	COALESCE(t.deleted_at,''),t.created_at,t.updated_at
+	COALESCE(t.deleted_at,''),t.created_at,t.updated_at,t.split_id,COALESCE(a.env,t.env)
 	FROM fin_transactions t
 	LEFT JOIN fin_accounts a ON a.id=t.account_id
 	LEFT JOIN fin_categories c ON c.id=t.category_id
@@ -92,7 +94,7 @@ func scanTx(sc interface{ Scan(...any) error }) (*Transaction, error) {
 		&t.FX.USDBDT, &t.FX.USDAUD, &t.FX.Source, &t.FX.AsOf, &bdt, &usd, &aud, &t.ReportCur,
 		&t.CategoryID, &t.CategoryName, &t.ContactID, &t.ContactName, &t.InvoiceID, &t.InvoiceNumber,
 		&t.BillID, &t.BillTitle, &t.RecurringID, &t.TransferID, &t.PaymentMethod, &t.Description, &t.Project,
-		&t.Attachments, &t.DeletedAt, &t.CreatedAt, &t.UpdatedAt); err != nil {
+		&t.Attachments, &t.DeletedAt, &t.CreatedAt, &t.UpdatedAt, &t.SplitID, &t.AccountEnv); err != nil {
 		return nil, err
 	}
 	t.Amount, t.AccountAmount = Amount(amt), Amount(acc)
@@ -333,9 +335,8 @@ func (s *Service) SaveTransaction(in TxInput) (*Transaction, error) {
 	if !ValidEnv(in.Env) {
 		return nil, userErr("choose Personal or Business")
 	}
-	if acc.env != in.Env {
-		return nil, userErr("the account %q belongs to %s finance, not %s", acc.name, acc.env, in.Env)
-	}
+	// The entry counts in in.Env; the money may sit in an account of the other
+	// ledger (paid with a business card, client paid you personally …). See share.go.
 	if in.Title == "" {
 		if in.Kind == "income" {
 			return nil, userErr("give the income a title")
@@ -661,7 +662,7 @@ type Transfer struct {
 }
 
 // transferMethods are the ways money moves between your own accounts.
-var transferMethods = map[string]string{"": "Transfer", "withdrawal": "Withdrawal", "p2p": "P2P exchange"}
+var transferMethods = map[string]string{"": "Transfer", "withdrawal": "Withdrawal", "p2p": "P2P exchange", "settle": "Settle up"}
 
 // transferLabels returns the ledger title prefix/suffix and payment method.
 func transferLabels(method, platform string) (label, suffix, pay string) {
@@ -731,6 +732,15 @@ func (s *Service) CreateTransfer(in TransferInput) (*Transfer, error) {
 			toAmt, _ = fx.Convert(int64(in.FromAmount), from.currency, to.currency)
 		default:
 			return nil, userErr("enter the amount that arrived in %s", to.name)
+		}
+	}
+	if in.Method == "settle" {
+		// Platform holds the currency of the debt being repaid.
+		if from.env == to.env {
+			return nil, userErr("settling up needs one Personal and one Business account")
+		}
+		if in.Platform != from.currency && in.Platform != to.currency {
+			return nil, userErr("to settle a %s amount, at least one of the accounts must be in %s", in.Platform, in.Platform)
 		}
 	}
 	rate := RateString(newRat(toAmt, int64(in.FromAmount)))

@@ -1008,7 +1008,7 @@ func (s *Service) Dashboard(env, from, to, cur string) (map[string]any, error) {
 		"kpis": kpis, "trend": trend, "expenseByCategory": cats, "recent": recent.Rows, "upcoming": upcoming, "overdue": overdue,
 		"budgetAlerts": alerts, "balances": balances, "rates": fx, "ratesStale": fx.Source == "cached" || fx.Source == "none",
 		"unconverted": recent.Unconvert + 0, "missingConversions": s.MissingConversions(),
-		"receivablesByCurrency": recv, "payablesByCurrency": pay, "fx": s.FXDifferences(p).recent(6),
+		"between": s.Between(), "receivablesByCurrency": recv, "payablesByCurrency": pay, "fx": s.FXDifferences(p).recent(6),
 	}, nil
 }
 

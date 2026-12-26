@@ -301,9 +301,15 @@ func TestTransfersBalancesSeparationAndFrozenRates(t *testing.T) {
 	if err := e.s.DeleteAccount(usd.ID); err == nil {
 		t.Fatal("deleting an account with transactions must be refused")
 	}
-	// wrong-ledger account refused
-	if _, err := e.s.SaveTransaction(TxInput{Env: Business, Kind: "expense", Title: "x", AccountID: cash.ID, Amount: amt("1"), Currency: BDT}); err == nil {
-		t.Fatal("business entry in a personal account must be refused")
+	// a business entry may be paid from a personal account (since 5.0): it
+	// counts as business only and leaves the personal totals alone
+	_, spentBefore := e.s.sumByCategory(Personal, "expense", "2026-01-01", "2026-12-31", BDT)
+	x := ok(e.s.SaveTransaction(TxInput{Env: Business, Kind: "expense", Title: "x", AccountID: cash.ID, Amount: amt("1"), Currency: BDT}))
+	if _, spentAfter := e.s.sumByCategory(Personal, "expense", "2026-01-01", "2026-12-31", BDT); x.Env != Business || spentAfter != spentBefore {
+		t.Fatal("the ledgers must stay separate")
+	}
+	if _, err := e.s.DB.Exec(`DELETE FROM fin_transactions WHERE id=?`, x.ID); err != nil {
+		t.Fatal(err)
 	}
 	// deleting a transfer removes both legs and the fee together
 	if err := e.s.DeleteTransfer(tr.ID); err != nil {

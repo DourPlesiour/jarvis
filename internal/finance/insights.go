@@ -427,7 +427,7 @@ func (s *Service) Suggest(kind, title, env, cur string) (Suggestion, error) {
 	}
 	fits := map[int64]Account{}
 	for _, a := range accs {
-		if (env == "" || a.Env == env) && (cur == "" || a.Currency == cur) {
+		if cur == "" || a.Currency == cur {
 			fits[a.ID] = a
 		}
 	}
@@ -435,7 +435,7 @@ func (s *Service) Suggest(kind, title, env, cur string) (Suggestion, error) {
 		out.AccountID, out.AccountName, out.Currency, out.Env = a.ID, a.Name, a.Currency, a.Env
 	}
 	rows, err := s.DB.Query(`SELECT t.title, COALESCE(t.account_id,0), COALESCE(t.category_id,0), COALESCE(c.name,''), t.payment_method, t.date FROM fin_transactions t
-		LEFT JOIN fin_categories c ON c.id=t.category_id WHERE t.deleted_at IS NULL AND t.kind=? ORDER BY t.date DESC, t.id DESC LIMIT 1500`, kind)
+		LEFT JOIN fin_categories c ON c.id=t.category_id WHERE t.deleted_at IS NULL AND t.kind=? AND (?='' OR t.env=?) ORDER BY t.date DESC, t.id DESC LIMIT 1500`, kind, env, env)
 	if err != nil {
 		return out, err
 	}
@@ -462,7 +462,8 @@ func (s *Service) Suggest(kind, title, env, cur string) (Suggestion, error) {
 	}
 	best := -1
 	for _, a := range accs { // in list order, so ties are stable
-		if _, ok := fits[a.ID]; ok && count[a.ID] > best {
+		// without history, stay with the ledger's own accounts
+		if _, ok := fits[a.ID]; ok && (env == "" || a.Env == env) && count[a.ID] > best {
 			best = count[a.ID]
 			use(a)
 		}

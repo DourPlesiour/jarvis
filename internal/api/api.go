@@ -34,6 +34,7 @@ import (
 	"jarvis/internal/fsops"
 	"jarvis/internal/jobs"
 	"jarvis/internal/launcher"
+	"jarvis/internal/library"
 	"jarvis/internal/organizer"
 	"jarvis/internal/plugins"
 	"jarvis/internal/renamer"
@@ -148,6 +149,9 @@ func (s *Server) h(fn ctxHandler) http.HandlerFunc {
 				code = 409
 			}
 			writeJSON(w, code, map[string]string{"error": err.Error()})
+			return
+		}
+		if v == errWritten {
 			return
 		}
 		if v == nil {
@@ -884,6 +888,7 @@ func (s *Server) routes() http.Handler {
 	// ---- finance (1.1.0)
 	s.financeRoutes(mux)
 	s.v5Routes(mux)
+	s.extraRoutes(mux)
 
 	return s.guard(mux)
 }
@@ -1208,6 +1213,11 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) (any, error) {
 			if match(fmt.Sprint(rc["name"])) {
 				out = append(out, hit{"recording", fmt.Sprint(rc["name"]), fmt.Sprint(rc["path"]), "transfer", rc["id"], fmt.Sprint(rc["path"])})
 			}
+		}
+	}
+	if items, err := s.A.Library.List(library.Filter{Query: q, Limit: 10}); err == nil {
+		for _, it := range items {
+			out = append(out, hit{Kind: it.Kind, Title: it.Title, Detail: strings.TrimSpace("Library · " + strings.Join(it.Tags, ", ")), Page: "library", ID: it.ID})
 		}
 	}
 	for _, f := range financeSearch(s, q) {
