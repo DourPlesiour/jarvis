@@ -1,7 +1,7 @@
 """Creates a fake Windows-like profile for testing Jarvis's UI on non-Windows machines."""
 import os, json, time, sys
 BASE = sys.argv[1] if len(sys.argv) > 1 else '/tmp/jenv'
-R = BASE + '/C'; H = R + '/Users/Mark'
+R = BASE + '/C'; H = R + '/Users/Alex'
 def w(p, size=0, age_days=0, content=None):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, 'wb') as f:
@@ -74,11 +74,11 @@ apps = [dict(key='HKLM\\AE25', name='Adobe After Effects 2025', version='25.0.1'
  dict(key='HKLM\\Codec', name='Old Codec Pack', version='12.1', publisher='Codec Guys', installLocation=R + '/Program Files/Old Codec Pack', source='HKLM')]
 json.dump(apps, open(BASE + '/apps.json', 'w'))
 json.dump([a for a in apps if a['key'] != 'HKLM\\Codec'] + [dict(key='HKLM\\Descript', name='Descript', version='98.1', publisher='Descript, Inc.', installDate='2026-11-14', source='HKLM')], open(BASE + '/apps2.json', 'w'))
-st = [dict(id='Registry: Run (current user)|OneDrive', name='OneDrive', command='"C:\\Users\\Mark\\AppData\\Local\\Microsoft\\OneDrive\\OneDrive.exe" /background', exe='C:\\Users\\Mark\\AppData\\Local\\Microsoft\\OneDrive\\OneDrive.exe', source='Registry: Run (current user)', location='HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', scope='user', enabled=True, publisher='Microsoft Corporation', exeExists=True, exeSize=48000000),
+st = [dict(id='Registry: Run (current user)|OneDrive', name='OneDrive', command='"C:\\Users\\Alex\\AppData\\Local\\Microsoft\\OneDrive\\OneDrive.exe" /background', exe='C:\\Users\\Alex\\AppData\\Local\\Microsoft\\OneDrive\\OneDrive.exe', source='Registry: Run (current user)', location='HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', scope='user', enabled=True, publisher='Microsoft Corporation', exeExists=True, exeSize=48000000),
  dict(id='Registry: Run (all users)|SecurityHealth', name='SecurityHealth', command='%windir%\\system32\\SecurityHealthSystray.exe', exe='C:\\Windows\\system32\\SecurityHealthSystray.exe', source='Registry: Run (all users)', location='HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run', scope='machine', requiresAdmin=True, enabled=True, publisher='Microsoft Corporation', exeExists=True, exeSize=110000),
- dict(id='Registry: Run (current user)|Zoom', name='Zoom', command='"C:\\Users\\Mark\\AppData\\Roaming\\Zoom\\bin\\Zoom.exe" --autostart', exe='C:\\Users\\Mark\\AppData\\Roaming\\Zoom\\bin\\Zoom.exe', source='Registry: Run (current user)', location='HKCU\\...\\Run', scope='user', enabled=True, publisher='Zoom Communications, Inc.', exeExists=True, exeSize=410000),
+ dict(id='Registry: Run (current user)|Zoom', name='Zoom', command='"C:\\Users\\Alex\\AppData\\Roaming\\Zoom\\bin\\Zoom.exe" --autostart', exe='C:\\Users\\Alex\\AppData\\Roaming\\Zoom\\bin\\Zoom.exe', source='Registry: Run (current user)', location='HKCU\\...\\Run', scope='user', enabled=True, publisher='Zoom Communications, Inc.', exeExists=True, exeSize=410000),
  dict(id='Registry: Run (all users)|AdobeGCInvoker', name='AdobeGCInvoker-1.0', command='"C:\\Program Files (x86)\\Common Files\\Adobe\\AdobeGCClient\\AGCInvokerUtility.exe"', source='Registry: Run (all users)', location='HKLM\\...\\Run', scope='machine', requiresAdmin=True, enabled=False, publisher='Adobe Inc.', exeExists=True, exeSize=320000),
- dict(id='Startup folder (current user)|Spotify.lnk', name='Spotify', command='C:\\Users\\Mark\\...\\Startup\\Spotify.lnk', source='Startup folder (current user)', location='...Startup', scope='user', enabled=True, exeExists=True, exeSize=2000),
+ dict(id='Startup folder (current user)|Spotify.lnk', name='Spotify', command='C:\\Users\\Alex\\...\\Startup\\Spotify.lnk', source='Startup folder (current user)', location='...Startup', scope='user', enabled=True, exeExists=True, exeSize=2000),
  dict(id='Registry: Run (current user)|RtkAudUService', name='RtkAudUService', command='"C:\\Windows\\System32\\RtkAudUService64.exe" -background', source='Registry: Run (current user)', location='HKCU\\...\\Run', scope='user', enabled=True, publisher='Realtek Semiconductor', exeExists=True, exeSize=1600000)]
 json.dump(st, open(BASE + '/startup.json', 'w'))
 print('dev environment ready at', BASE)

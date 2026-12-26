@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -33,6 +34,7 @@ import (
 	"jarvis/internal/store"
 	"jarvis/internal/transfer"
 	"jarvis/internal/winx"
+	"jarvis/internal/work"
 )
 
 // Notice is shown once in the interface (e.g. database recovered).
@@ -66,6 +68,7 @@ type App struct {
 	Launcher  *launcher.Launcher
 	Backup    *backup.Service
 	Finance   *finance.Service
+	Work      *work.Service
 
 	// Hooks supplied by the window host.
 	Notify    func(title, message string)
@@ -220,6 +223,21 @@ func (a *App) buildModules() {
 		}
 	}
 	finance.Recycle = winx.RecycleFiles
+	a.Finance.Offline = func() bool { return a.Settings.Get().OfflineMode }
+	a.Finance.NetLog = a.logRequest
+	a.Work = work.New(db, a.Finance)
+	a.Work.Notify = a.Finance.Notify
+}
+
+// logRequest records an internet request so Settings › Privacy can show
+// exactly what left this PC.
+func (a *App) logRequest(rawURL, purpose, sent, result string) {
+	host := rawURL
+	if u, err := url.Parse(rawURL); err == nil && u.Host != "" {
+		host = u.Host
+	}
+	a.DB.Exec(`INSERT INTO net_log(at,host,purpose,sent,result) VALUES(?,?,?,?,?)`, store.Now(), host, purpose, sent, result)
+	a.DB.Exec(`DELETE FROM net_log WHERE id <= (SELECT MAX(id) FROM net_log) - 500`)
 }
 
 // RefreshGuard rebuilds the Safety Guard's knowledge of this PC.
@@ -321,6 +339,7 @@ func (a *App) tick(ctx context.Context) {
 	if set.HistoryRetainDays > 0 {
 		a.DB.PurgeHistory(set.HistoryRetainDays)
 	}
+	a.Work.Tick()
 	// Finance runs on its own goroutine so a slow exchange-rate download
 	// never delays the other scheduled work.
 	if f := a.Finance; f != nil && a.financeBusy.CompareAndSwap(false, true) {

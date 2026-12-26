@@ -34,9 +34,10 @@ type Point struct {
 // DriveInfo is a drive with its recent history.
 type DriveInfo struct {
 	winx.Drive
-	Used    uint64  `json:"used"`
-	Percent float64 `json:"percent"`
-	History []Point `json:"history"`
+	Used     uint64   `json:"used"`
+	Percent  float64  `json:"percent"`
+	History  []Point  `json:"history"`
+	Forecast Forecast `json:"forecast"`
 }
 
 // Drives returns drives with history and records a snapshot if due.
@@ -50,6 +51,7 @@ func (a *Analyzer) Drives(snapshotEveryHours int) []DriveInfo {
 			di.Percent = float64(di.Used) * 100 / float64(d.Total)
 			a.maybeSnapshot(d, snapshotEveryHours)
 			di.History = a.history(d.Root, 90)
+			di.Forecast = Predict(di.History, time.Now())
 		}
 		out = append(out, di)
 	}

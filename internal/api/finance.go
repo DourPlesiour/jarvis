@@ -19,6 +19,7 @@ import (
 	"jarvis/internal/finance"
 	"jarvis/internal/jobs"
 	"jarvis/internal/winx"
+	"jarvis/internal/work"
 )
 
 // Finance routes. Every endpoint except the lock endpoints is refused with
@@ -50,7 +51,7 @@ func (s *Server) fh(open bool, fn finHandler) http.HandlerFunc {
 			switch {
 			case errors.As(err, &dup):
 				writeJSON(w, 409, map[string]any{"error": dup.Msg, "code": dup.Code, "match": dup.Match, "confirm": true})
-			case finance.IsUserError(err):
+			case finance.IsUserError(err), errors.As(err, new(*work.Error)):
 				writeJSON(w, 400, map[string]string{"error": err.Error()})
 			case errors.As(err, &he):
 				writeJSON(w, he.code, map[string]string{"error": he.msg})

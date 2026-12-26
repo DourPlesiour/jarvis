@@ -553,4 +553,60 @@ ALTER TABLE fin_invoices ADD COLUMN tax_fixed_minor INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE fin_invoices ADD COLUMN tax_mode TEXT NOT NULL DEFAULT 'collect';
 ALTER TABLE fin_invoices ADD COLUMN tax_grossup INTEGER NOT NULL DEFAULT 0;
 `,
+
+	// 5 — Work (projects, tasks, time) and the log of internet requests.
+	// Links to finance records are plain ids: finance restore replaces those
+	// tables, and a cascade there must never touch recorded time.
+	`
+CREATE TABLE work_projects (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	name TEXT NOT NULL,
+	client_id INTEGER NOT NULL DEFAULT 0,
+	client_name TEXT NOT NULL DEFAULT '',
+	rate_minor INTEGER NOT NULL DEFAULT 0 CHECK(rate_minor >= 0),
+	currency TEXT NOT NULL DEFAULT 'USD' CHECK(currency IN ('BDT','USD','AUD')),
+	archived INTEGER NOT NULL DEFAULT 0,
+	created_at TEXT NOT NULL,
+	updated_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX ux_work_projects_name ON work_projects(name COLLATE NOCASE);
+
+CREATE TABLE work_tasks (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	title TEXT NOT NULL,
+	notes TEXT NOT NULL DEFAULT '',
+	project_id INTEGER REFERENCES work_projects(id) ON DELETE SET NULL,
+	due_date TEXT NOT NULL DEFAULT '',
+	priority INTEGER NOT NULL DEFAULT 0,
+	done_at TEXT,
+	reminded_on TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL,
+	updated_at TEXT NOT NULL
+);
+CREATE INDEX ix_work_tasks_open ON work_tasks(done_at, due_date);
+
+CREATE TABLE work_time (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	project_id INTEGER NOT NULL REFERENCES work_projects(id) ON DELETE CASCADE,
+	task_id INTEGER REFERENCES work_tasks(id) ON DELETE SET NULL,
+	note TEXT NOT NULL DEFAULT '',
+	day TEXT NOT NULL,
+	started_at TEXT NOT NULL,
+	ended_at TEXT,
+	seconds INTEGER NOT NULL DEFAULT 0 CHECK(seconds >= 0),
+	billable INTEGER NOT NULL DEFAULT 1,
+	invoice_id INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX ix_work_time_project ON work_time(project_id, day);
+CREATE UNIQUE INDEX ux_work_time_running ON work_time((ended_at IS NULL)) WHERE ended_at IS NULL;
+
+CREATE TABLE net_log (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	at TEXT NOT NULL,
+	host TEXT NOT NULL,
+	purpose TEXT NOT NULL,
+	sent TEXT NOT NULL DEFAULT '',
+	result TEXT NOT NULL DEFAULT ''
+);
+`,
 }

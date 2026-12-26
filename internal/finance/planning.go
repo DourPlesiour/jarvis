@@ -317,6 +317,11 @@ type Upcoming struct {
 // UpcomingItems lists recurring occurrences, bills and invoices due within
 // `days` days, plus anything already overdue.
 func (s *Service) UpcomingItems(env string, days int) ([]Upcoming, error) {
+	return s.upcoming(env, days, 12)
+}
+
+// upcoming offers at most maxEach dates of every recurring item.
+func (s *Service) upcoming(env string, days, maxEach int) ([]Upcoming, error) {
 	today := s.Today()
 	until := s.Now().AddDate(0, 0, days).Format(DateFmt)
 	out := []Upcoming{}
@@ -325,7 +330,7 @@ func (s *Service) UpcomingItems(env string, days int) ([]Upcoming, error) {
 		return nil, err
 	}
 	for _, r := range recs {
-		for _, d := range s.pending(&r, until, 12) {
+		for _, d := range s.pending(&r, until, maxEach) {
 			out = append(out, Upcoming{Type: "recurring", ID: r.ID, Env: r.Env, Kind: r.Kind, Title: r.Title, Date: d, Amount: r.Amount, Currency: r.Currency,
 				Overdue: d < today, Mode: r.Mode, Account: r.AccountName})
 		}

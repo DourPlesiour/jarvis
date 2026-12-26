@@ -31,6 +31,8 @@ type Settings struct {
 	SafetyLock    bool     `json:"safetyLock"`
 	PersonalRoots []string `json:"personalRoots"`
 
+	OfflineMode bool `json:"offlineMode"` // never use the internet
+
 	// Organizer
 	OrganizerDefaultFolder string `json:"organizerDefaultFolder"`
 	OrganizerSkipHidden    bool   `json:"organizerSkipHidden"`

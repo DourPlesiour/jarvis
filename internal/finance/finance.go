@@ -182,6 +182,8 @@ type Service struct {
 	Log       *log.Logger
 	HTTP      *http.Client
 	Notify    func(title, msg string)
+	Offline   func() bool                             // true = never use the internet
+	NetLog    func(url, purpose, sent, result string) // records every request
 	// Now is replaceable in tests.
 	Now func() time.Time
 

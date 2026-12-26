@@ -91,9 +91,19 @@ func floatRate(v float64) string {
 func (s *Service) RefreshRates(ctx context.Context) (*RateRecord, error) {
 	s.rateMu.Lock()
 	defer s.rateMu.Unlock()
+	if s.Offline != nil && s.Offline() {
+		return nil, userErr("Offline mode is on, so Jarvis doesn't use the internet. Turn it off in Settings › Privacy, or enter rates by hand")
+	}
 	var errs []string
 	for _, p := range Providers {
 		rec, err := s.fetchFrom(ctx, p)
+		if s.NetLog != nil {
+			res := "ok"
+			if err != nil {
+				res = err.Error()
+			}
+			s.NetLog(p.URL, "Exchange rates", "nothing about you — a plain download", res)
+		}
 		if err == nil {
 			s.lastRate = rateAttempt{At: time.Now(), OK: true, Source: p.Name}
 			return rec, nil
@@ -252,6 +262,9 @@ func (s *Service) RatesInfo() map[string]any {
 
 // RatesDue reports whether an automatic refresh should run.
 func (s *Service) RatesDue() bool {
+	if s.Offline != nil && s.Offline() {
+		return false
+	}
 	st := s.Settings()
 	s.rateMu.Lock()
 	last := s.lastRate

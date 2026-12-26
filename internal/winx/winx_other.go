@@ -203,3 +203,9 @@ func SetHidden(path string) {}
 
 // MarkFromOtherDevice is a no-op off Windows.
 func MarkFromOtherDevice(path string) {}
+
+// Processes is unavailable off Windows.
+func Processes() ([]ProcessInfo, error) { return nil, ErrUnsupported }
+
+// EndProcess is unavailable off Windows.
+func EndProcess(pid uint32, started int64) error { return ErrUnsupported }

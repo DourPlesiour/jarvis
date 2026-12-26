@@ -30,6 +30,7 @@ import (
 	"jarvis/internal/catalog"
 	"jarvis/internal/cleanup"
 	"jarvis/internal/config"
+	"jarvis/internal/finance"
 	"jarvis/internal/fsops"
 	"jarvis/internal/jobs"
 	"jarvis/internal/launcher"
@@ -41,6 +42,7 @@ import (
 	"jarvis/internal/store"
 	"jarvis/internal/transfer"
 	"jarvis/internal/winx"
+	"jarvis/internal/work"
 )
 
 //go:embed all:web
@@ -132,7 +134,10 @@ func (s *Server) h(fn ctxHandler) http.HandlerFunc {
 		if err != nil {
 			code := 500
 			var he *httpError
-			if errors.As(err, &he) {
+			var we *work.Error
+			if errors.As(err, &we) || finance.IsUserError(err) {
+				code = 400
+			} else if errors.As(err, &he) {
 				code = he.code
 			} else if errors.Is(err, winx.ErrCancelled) {
 				writeJSON(w, 200, map[string]any{"cancelled": true})
@@ -878,6 +883,7 @@ func (s *Server) routes() http.Handler {
 
 	// ---- finance (1.1.0)
 	s.financeRoutes(mux)
+	s.v6Routes(mux)
 
 	return s.guard(mux)
 }
