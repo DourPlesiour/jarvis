@@ -21,9 +21,9 @@ import (
 	"jarvis/internal/work"
 )
 
-// v6Routes registers the health score, Live Monitor, Work, money insights,
+// v5Routes registers the health score, Live Monitor, Work, money insights,
 // the network log and Ask Jarvis.
-func (s *Server) v6Routes(mux *http.ServeMux) {
+func (s *Server) v5Routes(mux *http.ServeMux) {
 	mon := &monitor.Monitor{WindowsDir: s.A.Sys.SystemRoot}
 	H := func(pattern string, fn ctxHandler) { mux.HandleFunc(pattern, s.h(fn)) }
 	F := func(pattern string, fn finHandler) { mux.HandleFunc(pattern, s.fh(false, fn)) }

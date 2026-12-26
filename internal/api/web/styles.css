@@ -1,4 +1,4 @@
-/* Jarvis 6 — one calm surface, one accent, numbers first. */
+/* Jarvis 5 — one calm surface, one accent, numbers first. */
 :root {
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
   --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
@@ -360,7 +360,7 @@ details.fold > summary { cursor: pointer; color: var(--text-2); padding: 4px 0; 
 .fee-sum b { font-variant-numeric: tabular-nums; }
 .kv dt.ok, .kv dd.ok, b.ok { color: var(--ok); }
 
-/* ---------- Jarvis 6 */
+/* ---------- Jarvis 5 */
 /* brief: score ring + what to do */
 .brief { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 26px; align-items: start; }
 .ring { position: relative; width: 148px; height: 148px; margin: 2px auto 12px; }

@@ -883,7 +883,7 @@ func (s *Server) routes() http.Handler {
 
 	// ---- finance (1.1.0)
 	s.financeRoutes(mux)
-	s.v6Routes(mux)
+	s.v5Routes(mux)
 
 	return s.guard(mux)
 }

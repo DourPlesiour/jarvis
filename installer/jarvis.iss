@@ -4,7 +4,7 @@
 #define AppName "Jarvis"
 #define AppFullName "Jarvis - PC Control Center"
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "5.0.0"
 #endif
 #define AppExe "Jarvis.exe"
 #define FirewallRule "Jarvis Wireless Transfer"
