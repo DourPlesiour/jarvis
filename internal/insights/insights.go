@@ -222,7 +222,7 @@ func Evaluate(in Input) Report {
 			add(11, Action{Key: "bills", Area: "money", Level: "warning", Icon: "file-text", Title: plural(in.OverdueBills, "bill is", "bills are") + " past due", Button: "Pay", Page: "finance/bills"})
 		}
 		if in.BudgetsOver > 0 {
-			add(32, Action{Key: "budgets", Area: "money", Level: "warning", Icon: "banknote", Title: plural(in.BudgetsOver, "budget is", "budgets are") + " over the limit", Button: "Budgets", Page: "finance/budgets"})
+			add(32, Action{Key: "budgets", Area: "money", Level: "warning", Icon: "banknote", Title: plural(in.BudgetsOver, "budget is", "budgets are") + " over the limit", Button: "Budgets", Page: "finance/planning"})
 		}
 		if in.UnbilledText != "" {
 			add(34, Action{Key: "unbilled", Area: "money", Level: "info", Icon: "clock", Title: "Unbilled work: " + in.UnbilledText, Detail: "One click turns the hours into a draft invoice.", Button: "Bill it", Page: "work"})

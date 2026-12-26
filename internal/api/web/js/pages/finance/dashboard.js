@@ -1,6 +1,42 @@
 import { html, useState, useEffect, Card, Btn, Icon, Banner, Empty, Seg, toastError, get, post, openModal } from '../../core.js';
 import { money, amt, fmtDate, iso, PRESETS, presetRange, CURS, TrendChart, HBars, InvStatus, ENV_LABEL, readableRate, fmtRate, quotePair } from './fcore.js';
 
+import { InvoiceView } from './invoices.js';
+
+/** Expected cash for the next 90 days, with the payments that move it. */
+function Forecast({ F, currency }) {
+  const [f, setF] = useState(null);
+  const [at, setAt] = useState(null);
+  useEffect(() => { let live = true; get(`/api/finance/forecast?env=${F.env}&currency=${currency}&days=90`).then((r) => live && setF(r)).catch(() => {}); return () => { live = false; }; }, [F.env, currency, F.tick]);
+  if (!f) return html`<${Card} cls="span2" title="Cash forecast" />`;
+  const W = 700, H = 190, L = 58, B = 22, T = 10, n = f.points.length;
+  const all = f.points.flatMap((p) => [p.known, p.expected]);
+  const lo = Math.min(0, ...all), hi = Math.max(1, ...all);
+  const x = (i) => L + (i / (n - 1)) * (W - L - 8), y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - B - T);
+  const path = (k) => f.points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`).join('');
+  const move = (e) => { const b = e.currentTarget.getBoundingClientRect(); const i = Math.round((((e.clientX - b.left) / b.width) * W - L) / (W - L - 8) * (n - 1)); setAt(i >= 0 && i < n ? i : null); };
+  const p = at != null && f.points[at];
+  const ev = p ? f.events.filter((e) => e.date === p.date) : [];
+  const day = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return html`<${Card} cls="span2" title="Cash forecast" sub="next 90 days" right=${html`<span class="legend"><i style="background:var(--accent)"></i>Expected <i style="background:var(--text-3)"></i>Without everyday spending</span>`}>
+    <p class="muted" style="margin:0 0 8px">${f.negativeOn ? html`<b class="bad">Cash may run out around ${fmtDate(f.negativeOn)}.</b>` : html`Lowest point: <b>${money(f.lowest, f.currency)}</b> on ${fmtDate(f.lowestOn)}.`} Ends at about ${money(f.end, f.currency)}.</p>
+    <div class="fc" onMouseMove=${move} onMouseLeave=${() => setAt(null)}><svg viewBox=${`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label=${`Expected cash from ${money(f.start, f.currency)} to ${money(f.end, f.currency)}`}>
+      ${[hi, (hi + lo) / 2].map((v) => html`<line class="gl" x1=${L} x2=${W - 8} y1=${y(v)} y2=${y(v)} vector-effect="non-scaling-stroke" />`)}<line class=${lo < 0 ? 'zero' : 'gl'} x1=${L} x2=${W - 8} y1=${y(0)} y2=${y(0)} vector-effect="non-scaling-stroke" />
+      <path class="area" d=${path('expected') + `L${x(n - 1)},${y(0)}L${x(0)},${y(0)}Z`} /><path class="known" d=${path('known')} vector-effect="non-scaling-stroke" /><path class="exp" d=${path('expected')} vector-effect="non-scaling-stroke" />
+      ${p && html`<line class="cur" x1=${x(at)} x2=${x(at)} y1=${T} y2=${H - B} vector-effect="non-scaling-stroke" />`}</svg>
+      ${p && html`<div class="tip" style=${at < n / 2 ? { left: (x(at) / W) * 100 + 1 + '%' } : { right: (1 - x(at) / W) * 100 + 1 + '%' }}><b>${fmtDate(p.date)}</b><br />${money(p.expected, f.currency)}${ev.map((e) => html`<br /><span class=${e.amount < 0 ? 'bad' : 'ok'}>${money(e.amount, f.currency, { sign: true })}</span> ${e.title}`)}</div>`}
+      <div class="row between tiny faint" style="margin:-18px 8px 0 58px"><span>Today</span><span>${day(f.points[30].date)}</span><span>${day(f.points[60].date)}</span><span>${day(f.points[n - 1].date)}</span></div></div>
+    ${f.notes.map((t) => html`<p class="tiny faint" style="margin:8px 0 0">${t}</p>`)}</${Card}>`;
+}
+
+const INS_ICON = { unusual: 'trending-up', price: 'arrow-up-right', duplicate: 'copy', subscription: 'repeat', client: 'user' };
+function Insights({ F, currency }) {
+  const [list, setList] = useState(null);
+  useEffect(() => { let live = true; get(`/api/finance/insights?env=${F.env}&currency=${currency}`).then((r) => live && setList(r)).catch(() => live && setList([])); return () => { live = false; }; }, [F.env, currency, F.tick]);
+  return html`<${Card} title="Worth a look">${!list ? null : list.length ? html`<ul class="todo">${list.slice(0, 5).map((i) => html`<li><span class=${'ti ' + i.level}><${Icon} n=${INS_ICON[i.kind] || 'info'} /></span><div class="grow"><a onClick=${() => F.go(i.page || 'transactions', i.txId && i.page === 'transactions' ? { open: i.txId } : {})}><b>${i.title}</b></a><div class="d">${i.detail}</div></div></li>`)}</ul>`
+    : html`<p class="muted small">Nothing unusual. Jarvis checks for double entries, price rises, forgotten subscriptions and expenses far above your normal.</p>`}</${Card}>`;
+}
+
 const KPI_ICON = { income: 'arrow-down-left', expense: 'arrow-up-right', net: 'trending-up', balance: 'wallet', receivables: 'receipt', payables: 'file-text' };
 
 /** Every currency conversion in the period next to the market rate, so losses to Payoneer/bank/P2P rates are visible. */
@@ -31,7 +67,6 @@ function QuickActions({ F }) {
   ];
   return html`<${Card} title="Quick actions"><div class="qa-grid">${items.map(([ic, label, fn, tone]) => html`<button type="button" class=${'qa ' + tone} onClick=${fn}><span class="qa-i"><${Icon} n=${ic} cls="sm" /></span>${label}</button>`)}</div></${Card}>`;
 }
-import { InvoiceView } from './invoices.js';
 
 // Headline KPIs follow a simple rule set: at most six figures, each compared
 // with the previous period of the same length, coloured by whether the change
@@ -91,6 +126,7 @@ export function FinDashboard({ F }) {
         ${d.expenseByCategory.length ? html`<${HBars} rows=${d.expenseByCategory} cur=${d.currency} onPick=${(r) => r.id && F.go('transactions', { kind: 'expense', category: r.id, from: d.from, to: d.to })} />` : html`<p class="muted small">No expenses in this period.</p>`}
       </${Card}>
     </div>
+    <div class="grid g3 mt"><${Forecast} F=${F} currency=${d.currency} /><${Insights} F=${F} currency=${d.currency} /></div>
     <div class="grid g3 mt">
       <${FxCard} fx=${d.fx} F=${F} />
       <${QuickActions} F=${F} />

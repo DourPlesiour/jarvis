@@ -1,4 +1,4 @@
-// Finance & Accounting module (Jarvis 1.1.0): personal and business ledgers,
+// Finance & Accounting module : personal and business ledgers,
 // invoices, bills, recurring items, budgets, reports and backups.
 import { html, useState, useEffect, useCallback, Page, Btn, Icon, Banner, Tabs, Seg, openModal, toast, toastError, get, post } from '../core.js';
 import { ENV_LABEL } from './finance/fcore.js';
@@ -48,6 +48,8 @@ export function Finance({ ctx }) {
     window.addEventListener('hashchange', f);
     return () => window.removeEventListener('hashchange', f);
   }, []);
+  // something was added from the command bar
+  useEffect(() => { const f = () => { loadMeta(); setTick((t) => t + 1); }; window.addEventListener('jarvis:changed', f); return () => window.removeEventListener('jarvis:changed', f); }, []);
   // if the server locks Finance (idle timeout), show the lock screen
   useEffect(() => {
     const t = setInterval(async () => { try { const s = await get('/api/finance/lock'); if (s.pinSet && !s.unlocked) setLocked(true); } catch (_) { /* ignore */ } }, 30000);

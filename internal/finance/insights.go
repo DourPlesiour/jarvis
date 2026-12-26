@@ -319,7 +319,7 @@ func (s *Service) Insights(env, cur string) ([]Insight, error) {
 		}
 		name := strings.SplitN(key, "|", 2)[0]
 		if !known[name] && !last.recurring && daysBetween(last.date, today) <= 40 {
-			out = append(out, Insight{Kind: "subscription", Level: "info", TxID: last.id, Date: last.date, Page: "recurring",
+			out = append(out, Insight{Kind: "subscription", Level: "info", TxID: last.id, Date: last.date, Page: "planning",
 				Title:  "Looks like a subscription: " + last.title,
 				Detail: fmt.Sprintf("About %s every month (%d payments so far). Add it to Recurring so forecasts include it.", FormatMoney(last.orig, last.origCur), len(list))})
 		}

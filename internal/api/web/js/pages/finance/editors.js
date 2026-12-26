@@ -43,12 +43,23 @@ export function TxEditor({ F, kind = 'expense', tx, preset = {}, close }) {
     } catch (e) { toastError(e); } finally { setBusy(false); }
   };
   const isPayment = v.invoiceId > 0;
+  // fill account, category and method from the last entry with this title; never overwrites a choice
+  const [hint, setHint] = useState('');
+  const suggest = async () => {
+    if (tx || v.title.trim().length < 3 || (v.accountId && v.categoryId)) return;
+    try {
+      const s = await get(`/api/finance/suggest?kind=${v.kind}&env=${v.env}&title=${encodeURIComponent(v.title.trim())}`);
+      if (!s.known) return;
+      setV((o) => ({ ...o, accountId: o.accountId || s.accountId, categoryId: o.categoryId || s.categoryId, paymentMethod: o.paymentMethod || s.paymentMethod }));
+      setHint('Filled in from your last “' + v.title.trim() + '” entry. Change anything you like.');
+    } catch (_) { /* only a convenience */ }
+  };
   return html`<${Modal} title=${(tx ? 'Edit ' : 'Add ') + (v.kind === 'income' ? 'income' : 'expense')} icon=${v.kind === 'income' ? 'arrow-down-left' : 'arrow-up-right'} close=${close}
     footer=${html`<${Btn} onClick=${() => close()}>Cancel</${Btn}><${Btn} kind="primary" busy=${busy} onClick=${save}>${tx ? 'Save changes' : 'Save'}</${Btn}>`}>
     <div class="col">
       ${!tx && html`<div class="row"><${Seg} value=${v.kind} onChange=${(k) => setV({ ...v, kind: k, categoryId: 0, contactId: 0, invoiceId: 0 })} options=${[{ id: 'income', label: 'Income' }, { id: 'expense', label: 'Expense' }]} />
         <span class="grow"></span><${Seg} value=${v.env} onChange=${(e) => setV({ ...v, env: e, accountId: 0, categoryId: 0, contactId: 0, invoiceId: 0 })} options=${[{ id: 'personal', label: 'Personal' }, { id: 'business', label: 'Business' }]} /></div>`}
-      <label class="fld">Title<input class="inp" autofocus value=${v.title} placeholder=${v.kind === 'income' ? 'e.g. Client payment — March video' : 'e.g. Adobe Creative Cloud'} onInput=${(e) => u('title', e.target.value)} /></label>
+      <label class="fld">Title<input class="inp" autofocus value=${v.title} placeholder=${v.kind === 'income' ? 'e.g. Client payment — March video' : 'e.g. Adobe Creative Cloud'} onInput=${(e) => u('title', e.target.value)} onBlur=${suggest} />${hint && html`<span class="tiny faint">${hint}</span>`}</label>
       <div class="grid g2">
         <label class="fld">Amount<div class="row"><${MoneyInput} value=${v.amount} cur=${cur} onChange=${(x) => u('amount', x)} /><span style="width:120px"><${CurSelect} value=${cur} onChange=${(c) => u('currency', c)} disabled=${isPayment} /></span></div></label>
         <label class="fld">Date<input class="inp" type="date" value=${v.date} onInput=${(e) => u('date', e.target.value)} /></label>

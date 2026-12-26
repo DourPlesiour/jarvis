@@ -1,11 +1,12 @@
-import { html, useState, useEffect, Page, Card, Btn, Icon, Banner, Toggle, PathField, Seg, confirmBox, useLoad, get, post, put, toast, toastError, reveal, pickFolder } from '../core.js';
+import { html, useState, useEffect, Page, Card, Btn, Icon, Banner, Toggle, PathField, Seg, confirmBox, useLoad, get, post, put, toast, toastError, reveal, pickFolder, ago } from '../core.js';
 
 export function Settings({ ctx }) {
   const [s, setS] = useState(null);
   const [dirty, setDirty] = useState(false);
   const [db, setDb] = useState(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { get('/api/settings').then(setS).catch(toastError); get('/api/db/check').then(setDb).catch(() => {}); }, []);
+  const [net, setNet] = useState(null);
+  useEffect(() => { get('/api/settings').then(setS).catch(toastError); get('/api/db/check').then(setDb).catch(() => {}); get('/api/privacy/log').then(setNet).catch(() => {}); }, []);
   if (!s) return null;
   const u = (k, v) => { setS({ ...s, [k]: v }); setDirty(true); if (k === 'theme') ctx.applyTheme(v); };
   const n = (k) => (e) => u(k, Number(e.target.value));
@@ -60,6 +61,12 @@ export function Settings({ ctx }) {
         <p class="tiny faint">Name tokens: {date} {time} {datetime}. The take name typed on the phone is added at the end.</p>
         <${Toggle} label="Ask on this PC before accepting files from the phone" checked=${s.transferConfirm} onChange=${(v) => u('transferConfirm', v)} />
       </${Card}>
+      <${Card} title="Privacy">
+        <${Toggle} label="Offline mode: never use the internet" checked=${s.offlineMode} onChange=${(v) => u('offlineMode', v)} />
+        <p class="small muted mt-s">Jarvis has no account, no cloud and no tracking. It goes online for one thing only: downloading public exchange rates for Finance. Nothing about you is sent. Wireless Transfer stays inside your own Wi-Fi.</p>
+        <div class="section-t">Every internet request Jarvis made</div>
+        ${net && net.length ? html`<ul class="list">${net.slice(0, 8).map((x) => html`<li><span class="grow ellip">${x.host}</span><span class="muted small ellip">${x.purpose}</span><span class=${'pill ' + (x.result === 'ok' ? 'ok' : 'warn')} title=${x.result}>${x.result === 'ok' ? 'ok' : 'failed'}</span><span class="faint small nowrap">${ago(x.at)}</span></li>`)}</ul>` : html`<p class="small muted">None so far.</p>`}
+      </${Card}>
       <${Card} title="Data & history">
         <div class="grid g2">
           <label class="fld">Keep history for (days)<input class="inp" type="number" min="0" value=${s.historyRetainDays} onInput=${n('historyRetainDays')} /></label>
@@ -76,8 +83,7 @@ export function Settings({ ctx }) {
           <${Btn} size="sm" icon="folder-open" onClick=${() => reveal(b.paths.dataDir)}>Open data folder</${Btn}><${Btn} size="sm" icon="file-text" onClick=${() => reveal(b.paths.logDir)}>Open logs</${Btn}></div>
       </${Card}>
       <${Card} title="About">
-        <dl class="kv"><dt>Version</dt><dd>Jarvis ${b.version}</dd><dt>File types recognised</dt><dd>${b.extensions}</dd><dt>Running as</dt><dd>${b.isAdmin ? 'Administrator' : 'Standard user (recommended)'}</dd>
-          <dt>Privacy</dt><dd>Everything stays on this PC. Jarvis has no account, no cloud and no telemetry; the only network feature is Wireless Transfer on your own Wi-Fi.</dd></dl>
+        <dl class="kv"><dt>Version</dt><dd>Jarvis ${b.version}</dd><dt>File types recognised</dt><dd>${b.extensions}</dd><dt>Running as</dt><dd>${b.isAdmin ? 'Administrator' : 'Standard user (recommended)'}</dd></dl>
       </${Card}>
     </div>
   </${Page}>`;

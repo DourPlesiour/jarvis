@@ -153,11 +153,20 @@ func (s *Server) insights() insights.Report {
 		in.LastBackup = store.ParseTime(b[0].CreatedAt)
 	}
 	var sum struct {
-		At    string `json:"at"`
-		Bytes int64  `json:"bytes"`
+		FinishedAt string `json:"finishedAt"`
+		Summaries  []struct {
+			Category string `json:"category"`
+			Savings  int64  `json:"savings"`
+		} `json:"summaries"`
 	}
 	if found, _ := a.DB.GetSetting("cleanup.lastSummary", &sum); found {
-		in.CleanupAt, in.CleanupBytes = store.ParseTime(sum.At), sum.Bytes
+		in.CleanupAt = store.ParseTime(sum.FinishedAt)
+		for _, x := range sum.Summaries {
+			// only what is safe to call junk: not your old or large files
+			if x.Category == "temp" || x.Category == "cache" || x.Category == "drivejunk" || x.Category == "duplicates" {
+				in.CleanupBytes += x.Savings
+			}
+		}
 	}
 	if rb, err := winx.RecycleBinInfo(); err == nil {
 		in.RecycleBytes = rb.Bytes
@@ -299,13 +308,13 @@ func (s *Server) ask(q string, mon *monitor.Monitor) (*Answer, error) {
 		}
 		fx := f.CurrentFX()
 		if in.Currency != in.To && !fx.Valid() {
-			return &Answer{Kind: "convert", Icon: "coins", Title: "No exchange rates yet", Detail: "Update them under Finance › Exchange rates.", Page: "finance/rates"}, nil
+			return &Answer{Kind: "convert", Icon: "coins", Title: "No exchange rates yet", Detail: "Update them under Finance › Settings.", Page: "finance/settings"}, nil
 		}
 		x, err := fx.Convert(v, in.Currency, in.To)
 		if err != nil {
 			return nil, bad("%v", err)
 		}
-		return &Answer{Kind: "convert", Icon: "coins", Title: finance.FormatMoney(x, in.To), Detail: finance.FormatMoney(v, in.Currency) + " at the rate from " + store.ParseTime(fx.AsOf).Local().Format("2 Jan 2006"), Page: "finance/rates"}, nil
+		return &Answer{Kind: "convert", Icon: "coins", Title: finance.FormatMoney(x, in.To), Detail: finance.FormatMoney(v, in.Currency) + " at the rate from " + store.ParseTime(fx.AsOf).Local().Format("2 Jan 2006"), Page: "finance/settings"}, nil
 
 	case "sum":
 		c := cur()

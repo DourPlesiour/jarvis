@@ -20,7 +20,7 @@ func setup(t *testing.T) (*Service, *time.Time) {
 	now := time.Date(2026, 11, 18, 10, 0, 0, 0, time.Local)
 	f := finance.New(db, dir, dir, nil)
 	f.Now = func() time.Time { return now }
-	if _, err := f.SetManualRates("120", "1.5"); err != nil {
+	if _, err := db.Exec(`INSERT INTO fin_rates(fetched_at,source,usd_bdt,usd_aud) VALUES(?,?,?,?)`, store.Now(), "test", "120", "1.5"); err != nil {
 		t.Fatal(err)
 	}
 	s := New(db, f)

@@ -1,5 +1,5 @@
 // Jarvis desktop shell: navigation, theme, global search and routing.
-import { html, render, useState, useEffect, useRef, Icon, Btn, Toasts, Modals, get, post, put, setToken, getToken, toastError, toast } from './core.js';
+import { html, render, useState, useEffect, useRef, Icon, Btn, Toasts, Modals, get, post, put, setToken, getToken, toastError, toast, confirmBox } from './core.js';
 import { Dashboard } from './pages/dashboard.js';
 import { Organizer } from './pages/organizer.js';
 import { Renamer } from './pages/renamer.js';
@@ -15,23 +15,28 @@ import { History } from './pages/history.js';
 import { Safety } from './pages/safety.js';
 import { Settings } from './pages/settings.js';
 import { Finance } from './pages/finance.js';
+import { Work } from './pages/work.js';
+import { Monitor } from './pages/monitor.js';
+import { TimerChip } from './work-ui.js';
 
 export const PAGES = [
-  { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', C: Dashboard, grp: 'Overview' },
-  { id: 'finance', label: 'Finance', icon: 'wallet', C: Finance, grp: 'Finance' },
+  { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', C: Dashboard, grp: '' },
+  { id: 'finance', label: 'Finance', icon: 'wallet', C: Finance, grp: '' },
+  { id: 'work', label: 'Work', icon: 'list-checks', C: Work, grp: '' },
   { id: 'organizer', label: 'File Organizer', icon: 'folder-tree', C: Organizer, grp: 'Files' },
   { id: 'renamer', label: 'Bulk Renamer', icon: 'text-cursor-input', C: Renamer, grp: 'Files' },
   { id: 'cleanup', label: 'Cleanup Center', icon: 'sparkles', C: Cleanup, grp: 'Files' },
   { id: 'storage', label: 'Storage Analyzer', icon: 'hard-drive', C: Storage, grp: 'Files' },
-  { id: 'inventory', label: 'PC Inventory', icon: 'package', C: Inventory, grp: 'System' },
-  { id: 'startup', label: 'Startup Manager', icon: 'rocket', C: Startup, grp: 'System' },
-  { id: 'plugins', label: 'Plugin Manager', icon: 'puzzle', C: Plugins, grp: 'Creative' },
-  { id: 'transfer', label: 'Wireless Transfer', icon: 'wifi', C: Transfer, grp: 'Creative' },
+  { id: 'monitor', label: 'Live Monitor', icon: 'activity', C: Monitor, grp: 'This PC' },
+  { id: 'inventory', label: 'PC Inventory', icon: 'package', C: Inventory, grp: 'This PC' },
+  { id: 'startup', label: 'Startup Manager', icon: 'rocket', C: Startup, grp: 'This PC' },
+  { id: 'plugins', label: 'Plugin Manager', icon: 'puzzle', C: Plugins, grp: 'This PC' },
+  { id: 'transfer', label: 'Wireless Transfer', icon: 'wifi', C: Transfer, grp: 'Tools' },
   { id: 'launcher', label: 'Quick Launcher', icon: 'zap', C: Launcher, grp: 'Tools' },
-  { id: 'backup', label: 'Backup & Restore', icon: 'archive', C: Backup, grp: 'Tools' },
-  { id: 'history', label: 'History & Undo', icon: 'history', C: History, grp: 'Tools' },
-  { id: 'safety', label: 'Safety Guard', icon: 'shield-check', C: Safety, grp: 'Protection' },
-  { id: 'settings', label: 'Settings', icon: 'settings', C: Settings, grp: 'Protection' },
+  { id: 'backup', label: 'Backup & Restore', icon: 'archive', C: Backup, grp: 'Safety' },
+  { id: 'history', label: 'History & Undo', icon: 'history', C: History, grp: 'Safety' },
+  { id: 'safety', label: 'Safety Guard', icon: 'shield-check', C: Safety, grp: 'Safety' },
+  { id: 'settings', label: 'Settings', icon: 'settings', C: Settings, grp: 'Safety' },
 ];
 
 // --- token handling: the window opens /#<token>; keep it for reloads
@@ -61,22 +66,53 @@ function applyTheme(theme) {
   post('/api/window/theme', { dark }).catch(() => {});
 }
 
+const TIPS = ['spent 500 on lunch', 'how much did I spend last month', '100 usd to bdt', 'remind me to send the invoice friday', 'who owes me money', 'why is my pc slow'];
+
+/** Answer card for a sentence Jarvis understood. */
+function Answer({ a, onDo, onOpen, busy }) {
+  return html`<div class="answer" role="status"><div class="h"><span class="ico"><${Icon} n=${a.icon || 'sparkles'} /></span>
+      <div class="grow"><b class="t">${a.title}</b>${a.detail && html`<span class="muted small">${a.detail}</span>`}</div>
+      ${a.do ? html`<${Btn} kind="primary" busy=${busy} onClick=${onDo}>${a.do.label}</${Btn}>` : a.page && html`<${Btn} onClick=${onOpen}>Open</${Btn}>`}</div>
+    ${a.rows && html`<dl>${a.rows.map((r) => html`<dt class="ellip">${r.label}</dt><dd>${r.value}</dd>`)}</dl>`}</div>`;
+}
+
 function Palette({ close }) {
   const [q, setQ] = useState('');
   const [hits, setHits] = useState([]);
+  const [answer, setAnswer] = useState(null);
+  const [busy, setBusy] = useState(false);
   const [i, setI] = useState(0);
   const inp = useRef(null);
   useEffect(() => { inp.current && inp.current.focus(); }, []);
   useEffect(() => {
     let live = true;
+    setAnswer(null); // never leave a button on screen that belongs to older text
     const t = setTimeout(async () => {
       const pages = PAGES.filter((p) => !q || p.label.toLowerCase().includes(q.toLowerCase())).map((p) => ({ kind: 'page', title: p.label, page: p.id, icon: p.icon }));
-      let more = [];
-      if (q.length >= 2) { try { more = await get('/api/search?q=' + encodeURIComponent(q)); } catch (_) {} }
-      if (live) { setHits([...pages, ...more]); setI(0); }
-    }, 120);
+      let more = [], ans = null;
+      if (q.trim().length >= 2) {
+        const e = encodeURIComponent(q.trim());
+        [ans, more] = await Promise.all([get('/api/ask?q=' + e).catch(() => null), get('/api/search?q=' + e).catch(() => [])]);
+      }
+      if (live) { setAnswer(ans && ans.kind ? ans : null); setHits([...pages, ...more]); setI(ans && ans.kind ? -1 : 0); }
+    }, 140);
     return () => { live = false; clearTimeout(t); };
   }, [q]);
+  const act = async () => {
+    if (!answer || busy) return;
+    if (!answer.do) { if (answer.page) { close(); nav(answer.page); } return; }
+    setBusy(true);
+    const d = answer.do;
+    try {
+      try { await post(d.url, d.body); }
+      catch (e) {
+        if (!(e.status === 409 && e.data && e.data.confirm)) throw e;
+        if (!(await confirmBox({ title: 'Add it anyway?', body: e.message, confirmText: 'Add anyway' }))) return;
+        await post(d.url, { ...d.body, force: true });
+      }
+      toast(d.done, 'ok', 3000); window.dispatchEvent(new Event('jarvis:changed')); close();
+    } catch (e) { toastError(e); } finally { setBusy(false); }
+  };
   const go = async (h) => {
     close();
     if (h.kind === 'launcher') { try { await post(`/api/launcher/${h.id}/launch`); toast('Opened ' + h.title, 'ok'); } catch (e) { toastError(e); } return; }
@@ -84,15 +120,17 @@ function Palette({ close }) {
   };
   const iconFor = { page: null, launcher: 'zap', app: 'package', plugin: 'puzzle', history: 'history', recording: 'mic', invoice: 'receipt', transaction: 'banknote', contact: 'users', bill: 'file-text' };
   return html`<div class="palette" onMouseDown=${(e) => e.target === e.currentTarget && close()}>
-    <div class="box"><input ref=${inp} value=${q} placeholder="Search pages, apps, plug-ins, history, recordings, shortcuts, finance…"
+    <div class="box" role="dialog" aria-label="Ask Jarvis"><input ref=${inp} value=${q} aria-label="Ask or search" placeholder="Ask, add or find anything" spellcheck="false"
       onInput=${(e) => setQ(e.target.value)} onKeyDown=${(e) => {
         if (e.key === 'Escape') close();
         else if (e.key === 'ArrowDown') { e.preventDefault(); setI(Math.min(hits.length - 1, i + 1)); }
-        else if (e.key === 'ArrowUp') { e.preventDefault(); setI(Math.max(0, i - 1)); }
-        else if (e.key === 'Enter' && hits[i]) go(hits[i]);
+        else if (e.key === 'ArrowUp') { e.preventDefault(); setI(Math.max(answer ? -1 : 0, i - 1)); }
+        else if (e.key === 'Enter') { if (answer && i < 0) act(); else if (hits[i]) go(hits[i]); }
       }} />
-    <ul>${hits.length === 0 ? html`<li class="faint">No matches</li>` : hits.map((h, k) => html`<li class=${k === i ? 'on' : ''} onMouseEnter=${() => setI(k)} onClick=${() => go(h)}>
-      <${Icon} n=${h.icon || iconFor[h.kind] || 'search'} /><div class="grow" style="min-width:0"><div class="ellip">${h.title}</div>${h.detail && html`<div class="faint tiny ellip">${h.detail}</div>`}</div><span class="k">${h.kind === 'page' ? 'go to' : h.kind === 'launcher' ? 'open' : h.kind}</span></li>`)}</ul></div></div>`;
+    ${!q && html`<div class="tips">${TIPS.map((t) => html`<button class="chip-b" onClick=${() => { setQ(t); inp.current.focus(); }}>${t}</button>`)}</div>`}
+    ${answer && html`<${Answer} a=${answer} busy=${busy} onDo=${act} onOpen=${act} />`}
+    ${(hits.length > 0 || !answer) && html`<ul>${hits.length === 0 ? html`<li class="faint">Nothing found. Try “spent 500 on lunch” or “income last month”.</li>` : hits.map((h, k) => html`<li class=${k === i ? 'on' : ''} onMouseEnter=${() => setI(k)} onClick=${() => go(h)}>
+      <${Icon} n=${h.icon || iconFor[h.kind] || 'search'} /><div class="grow" style="min-width:0"><div class="ellip">${h.title}</div>${h.detail && html`<div class="faint tiny ellip">${h.detail}</div>`}</div><span class="faint tiny">${h.kind === 'page' ? 'page' : h.kind}</span></li>`)}</ul>`}</div></div>`;
 }
 
 function App() {
@@ -137,11 +175,17 @@ function App() {
     const v = !collapsed; setCollapsed(v);
     try { const s = await get('/api/settings'); await put('/api/settings', { ...s, sidebarCollapsed: v }); } catch (_) {}
   };
+  const dark = document.documentElement.dataset.theme === 'dark';
+  const switchTheme = async () => {
+    const theme = dark ? 'light' : 'dark';
+    applyTheme(theme); setBoot({ ...boot, settings: { ...boot.settings, theme } });
+    try { const s = await get('/api/settings'); await put('/api/settings', { ...s, theme }); } catch (e) { toastError(e); }
+  };
   const ctx = { boot, reloadBoot: loadBoot, applyTheme, nav };
   let lastGrp = '';
   return html`<div class=${'shell' + (collapsed ? ' collapsed' : '')}>
     <aside class="sidebar">
-      <div class="brand"><img src="/icon.png" alt="" /><div class="txt"><b>Jarvis</b><small>PC Control Center</small></div></div>
+      <div class="brand"><img src="/icon.png" alt="" /><div class="txt"><b>Jarvis</b></div></div>
       <nav class="nav">${PAGES.map((p) => {
         const g = p.grp !== lastGrp ? html`<div class="grp">${p.grp}</div>` : null; lastGrp = p.grp;
         return html`${g}<button class=${page === p.id ? 'on' : ''} title=${p.label} onClick=${() => nav(p.id)}><${Icon} n=${p.icon} /><span class="lbl">${p.label}</span>${p.id === 'transfer' && pending > 0 && html`<span class="badge">${pending}</span>`}</button>`;
@@ -150,11 +194,12 @@ function App() {
     </aside>
     <div class="main">
       <header class="topbar">
-        <div class="searchbox" onClick=${() => setPalette(true)} role="button" tabindex="0"><${Icon} n="search" /><span>Search Jarvis…</span><span class="kbd">Ctrl K</span></div>
+        <button class="searchbox" onClick=${() => setPalette(true)}><${Icon} n="sparkles" /><span>Ask, add or find anything</span><span class="kbd">Ctrl K</span></button>
         <div class="grow"></div>
+        <${TimerChip} nav=${nav} />
         ${!boot.settings.safetyLock && html`<span class="pill warn" title="Permanent Safety Lock is off until Jarvis restarts"><${Icon} n="lock-open" cls="sm" /> Safety Lock off</span>`}
-        <${Btn} kind="ghost" icon="shield-check" title="Safety Guard" onClick=${() => nav('safety')} />
-        <${Btn} kind="ghost" icon="settings" title="Settings" onClick=${() => nav('settings')} />
+        ${boot.settings.offlineMode && html`<span class="pill info" title="Jarvis never uses the internet"><${Icon} n="shield" cls="sm" /> Offline</span>`}
+        <${Btn} kind="ghost" icon=${dark ? 'sun' : 'moon'} title=${dark ? 'Light theme' : 'Dark theme'} onClick=${switchTheme} />
       </header>
       <main class="content" key=${page}><${P.C} ctx=${ctx} /></main>
     </div>
