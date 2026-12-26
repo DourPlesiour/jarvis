@@ -1,5 +1,27 @@
 # Changelog
 
+## 5.0.0 — 27 December 2026
+
+Installs over any earlier version and keeps your data. The database is copied before the upgrade.
+
+### New
+- **Share money between Personal and Business.** Pay from any account in either ledger, split an entry by percentage or amount, move entries in bulk, and see who owes whom. *Settle up* records the payment back without counting it as income or an expense.
+- **Library** for prompts, `SKILL.md` files, snippets, notes and links: search, tags, pinning, import, export as zip, and `{{blanks}}` that Jarvis asks for when you copy.
+- **Breaks.** Every 20 minutes the screen is covered for 30 seconds, then comes back by itself. Length, timing and style (cover, lock Windows, or only a reminder) are up to you. It waits for calls and full-screen apps, and stepping away counts as a break. Optional water, stretch and wind-down reminders.
+- **Extension changer** with a preview, a warning when formats differ, and undo.
+- **Work**: projects, tasks and a timer that becomes an invoice.
+- **Dashboard** with headline figures, a 12-month chart, a spending pie, PC health and suggestions.
+- **Cash forecast** and spending hints in Finance. Typed commands in Ctrl + K.
+- **Notifications** bell and soft sounds, both adjustable.
+
+### Changed
+- Seventeen menu entries became nine, with tabs inside each section. Old links and search still work.
+- New look in light and dark. Headings use Ubuntu, text uses Inter; both ship with the app.
+- Clean `go.mod`: libraries are the unmodified official releases.
+
+## 1.2.0 to 1.4.0
+Released without separate notes in this repository. They added card and gateway fees on invoices, Payoneer withdrawals, P2P exchange with rate comparison, custom exchange rates and cleanup across all drives. 5.0.0 keeps all of it.
+
 ## 1.1.0 — 22 November 2026
 
 ### New

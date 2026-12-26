@@ -8,7 +8,7 @@ Open it from the sidebar: **Finance**.
 
 ## 1. First steps
 
-1. **Pick a ledger.** The switch at the top right selects **Personal**, **Business** or **Consolidated**. Consolidated shows both together, read-only. Personal and business records never mix unless you choose Consolidated.
+1. **Pick a ledger.** The switch at the top right selects **Personal**, **Business** or **Both**. Both shows both together, read-only. Personal and business records never mix unless you choose Both.
 2. **Add your accounts.** Go to **Accounts › Add account**: cash, bank accounts, bKash, Nagad, Rocket, PayPal, Wise, Payoneer, cards… Each account has one currency and an opening balance on a date.
 3. **Fill in your business details.** Go to **Settings & backup › Your business**: name, address, email, phone, tax/BIN number and logo. These print on invoices.
 4. **Check the reporting currencies.** Go to **Settings & backup › Reporting currencies**. The defaults are Personal = BDT and Business = USD.
@@ -33,6 +33,13 @@ Open it from the sidebar: **Finance**.
 **Receipts.** Open any transaction, bill or invoice and choose **Attach receipt or PDF** (images or PDF, up to 25 MB). Files are checked by their content and stored in `%LOCALAPPDATA%\Jarvis\Finance\Attachments`.
 
 **Deleting.** Deleted entries go to **Trash** (in **Settings & backup**) and can be restored. Emptying Trash asks you to type DELETE.
+
+### Sharing between Personal and Business
+
+- **Paid with the other side's account?** Add the entry where it belongs and pick any account. The money leaves the right account, and Jarvis notes that one side owes the other.
+- **Only part of it is business?** Choose *Share with* when adding, or **Split** on the entry later. **Join parts** undoes it.
+- **In the wrong ledger?** Open it and press **Move**, or tick several entries in the list and move them together.
+- **Settle up** on the overview records the payment back. It is a transfer, so it never counts as income or an expense.
 
 ## 3. Invoices
 

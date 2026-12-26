@@ -499,3 +499,4 @@ h1, h2, h3, h4, .section-t { font-family: var(--display); }
 
 .tabs { overflow-y: hidden; scrollbar-width: none; } .tabs::-webkit-scrollbar, .subnav::-webkit-scrollbar { display: none; }
 .card h2 > * { min-width: 0; } .card h2 .sub { overflow-wrap: anywhere; }
+@media (min-width: 981px) and (max-width: 1200px) { .grid.g3 > .span2 + .card:last-child, .grid.g3 > .span2 + section:last-child { grid-column: span 2; } }

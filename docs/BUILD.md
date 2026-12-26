@@ -19,7 +19,7 @@ No C compiler is needed: SQLite runs as WebAssembly inside the Go binary (`CGO_E
 3. Run:
 
    ```powershell
-   .\build.ps1                 # version 1.1.0
+   .\build.ps1                 # version 5.0.0
    .\build.ps1 -Version 1.1.1  # or a specific version
    ```
 
@@ -48,11 +48,11 @@ go test ./...
 
 # Windows exe
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -mod=vendor -trimpath \
-  -ldflags "-s -w -H windowsgui -X jarvis/internal/config.Version=1.0.0" \
+  -ldflags "-s -w -H windowsgui -X jarvis/internal/config.Version=5.0.0" \
   -o build/out/Jarvis.exe ./cmd/jarvis
 
 # installer (run from the source folder; on Windows use "ISCC.exe")
-ISCC /Qp /DAppVersion=1.0.0 installer/jarvis.iss
+ISCC /Qp /DAppVersion=5.0.0 installer/jarvis.iss
 ```
 
 `-H windowsgui` makes it a GUI app with no console window. `Jarvis.exe --selftest` and `--version` attach to the parent console when run from a terminal, so their output still appears.
@@ -83,7 +83,7 @@ go mod vendor
 go test ./...
 ```
 
-`go.mod` has `replace` directives pointing at `../deps/…` that were used in the original offline build environment. With `-mod=vendor` (the default when `vendor/` exists) they aren't read. If you update dependencies with network access, remove those `replace` lines first.
+Libraries are vendored and unmodified. To update them: `go get -u ./... && go mod tidy && go mod vendor`, then run the tests.
 
 Pinned versions (newer releases need Go 1.26):
 - `github.com/ncruces/go-sqlite3` v0.32.0
@@ -122,10 +122,10 @@ On Linux/macOS, `go run ./cmd/jarvis --serve` starts the local API and prints a 
 
 The self-test checks known folders, Safety Guard levels, SQLite, journaled move and undo, Recycle Bin, registry reads and startup entries. It uses a temporary folder and cleans up after itself. Each line shows PASS, FAIL or INFO.
 
-## Finance and updater notes (1.1.0)
+## Finance and updater notes 
 
 - **New dependency:** `github.com/go-pdf/fpdf` v0.9.0 (MIT, standard library only). Only its root package is vendored in `vendor/github.com/go-pdf/fpdf`.
 - **Fonts:** `internal/finance/fonts/` holds subsets of Noto Sans (Latin) and Noto Sans Bengali (৳), embedded in the exe (SIL OFL 1.1).
-- **Version resource:** `cmd/jarvis/rsrc_windows_amd64.syso` carries version 1.1.0. It was patched in place (same-length fields) because no resource compiler was available in the build environment; `jarvis.rc` matches it, so a normal `windres` rebuild gives the same result. `cmd/jarvis-update/` uses a copy of the same resource (icon + manifest).
+- **Version resource:** `cmd/jarvis/rsrc_windows_amd64.syso` carries version 5.0.0. `jarvis.rc` matches it. `cmd/jarvis-update/` uses a copy of the same resource (icon + manifest).
 - **Update package:** `go run ./cmd/build-update -exe build/out/Jarvis.exe -version X` writes `cmd/jarvis-update/payload/update.zip`, which `go build ./cmd/jarvis-update` embeds. The build scripts do both and delete the zip afterwards.
 - **Tests:** `go test ./...` now includes the finance package, the finance API, database migration from 1.0.0 and the updater (rollback, recovery, compatibility). The updater tests run on Linux/macOS (they use stand-in executables).

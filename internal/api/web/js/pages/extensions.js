@@ -47,7 +47,7 @@ export function Extensions({ ctx }) {
     if (!ack) return;
     if (!await confirmBox({ title: `Change ${num(prev.ok)} file${prev.ok === 1 ? '' : 's'}?`, confirmText: 'Change', body: 'Only the end of each name changes. You can undo this from History.' })) return;
     try {
-      const r = await start(post('/api/renamer/apply', { ...req(), ...ack }));
+      const r = await start(post('/api/renamer/apply', { ...req(), paths: prev.items.filter((x) => x.status === 'ok').map((x) => x.src), ...ack }));
       setResult(r.operation); toast(`${r.operation.succeeded} changed`, r.operation.failed ? 'warn' : 'ok');
       setSrc({ ...src, paths: [] });
     } catch (e) { toastError(e); }
@@ -63,14 +63,14 @@ export function Extensions({ ctx }) {
         <${Icon} n="arrow-right" cls="lg faint" />
         <div><h3>To</h3><div class="row wrap"><select class="inp" value=${mode} aria-label="Change" onChange=${(e) => setMode(e.target.value)}><option value="replace">A new extension</option><option value="lower">lowercase</option><option value="upper">UPPERCASE</option><option value="remove">No extension</option></select>
           ${mode === 'replace' && html`<input class="inp" style="width:110px" placeholder="jpg" aria-label="New extension" value=${to} onInput=${(e) => setTo(e.target.value)} />`}
-          <${Btn} kind="primary" icon="play" disabled=${!prev || !prev.canApply || busy} onClick=${apply}>Change ${prev ? num(prev.ok) : ''}</${Btn}></div>
+          <${Btn} kind="primary" icon="play" disabled=${!prev || !prev.ok || busy} onClick=${apply}>Change ${prev ? num(prev.ok) : ''}</${Btn}></div>
           ${mode === 'replace' && html`<div class="chips mt-s">${['jpg', 'png', 'txt', 'md', 'mp4', 'zip'].map((e) => html`<button class="tag" onClick=${() => setTo(e)}>.${e}</button>`)}</div>`}</div></div>
     </${Card}>
     <div class="mt"><${Progress} job=${busy ? job : null} />
       ${result && html`<${Banner} kind=${result.failed ? 'warn' : 'ok'} title=${`${result.succeeded} changed${result.failed ? `, ${result.failed} failed` : ''}`} actions=${html`<${Btn} icon="undo-2" onClick=${() => undoOperation(result, () => { setResult(null); setSrc({ ...src }); })}>Undo</${Btn}>`} />`}
       ${err && html`<${Banner} kind="bad" title="Can't build the preview">${err}</${Banner}>`}
       ${risky && risky.length > 0 && html`<${Banner} kind="warn" title="This changes the name, not the file inside">${risky.map((e) => '.' + e).join(', ')} and .${target} are different formats, so programs may refuse the renamed files. To really convert them, export from the app that made them.</${Banner}>`}
-      ${prev && (prev.conflicts > 0 || prev.invalid > 0) && html`<${Banner} kind="warn" title="Some new names are already taken">Untick that extension or move those files first. Nothing is ever overwritten.</${Banner}>`}
+      ${prev && (prev.conflicts > 0 || prev.invalid > 0) && html`<${Banner} kind="warn" title=${`${num(prev.conflicts + prev.invalid)} will be skipped`}>Those new names are already taken or not allowed. Nothing is ever overwritten.</${Banner}>`}
       <${Card} title="Preview" sub=${prev ? `${num(prev.ok)} ready${prev.unchanged ? `, ${num(prev.unchanged)} already right` : ''}` : ''}>${rows.length ? html`<${Table} tall rows=${rows} rowKey=${(r) => r.src} cols=${[
         { key: 'status', label: '', render: (r) => html`<${StatusPill} status=${r.status} />` }, { key: 'oldName', label: 'Now', render: (r) => html`<span title=${r.src}>${r.oldName}</span>` },
         { key: 'newName', label: 'After', render: (r) => html`<span class=${r.status === 'ok' ? 'new-name' : 'bad'}>${r.newName}</span>` }, { key: 'note', label: '', render: (r) => html`<span class="muted small">${r.note}</span>` }]} />`

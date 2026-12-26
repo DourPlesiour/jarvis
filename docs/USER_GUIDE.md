@@ -21,13 +21,20 @@ Jarvis is your personal PC Control Center for Windows 11. Everything runs on you
 
 ## 2. Finding your way around
 
-- **Left menu:** every module. The arrow button at the bottom collapses the menu to icons.
-- **Search (Ctrl + K):** jump to any page, or find shortcuts, installed apps, plug-ins, past operations and voice recordings.
-- **Shield icon (top right):** the Safety Guard. **Gear icon:** Settings.
-- **Theme:** go to Settings › Appearance and choose **Follow Windows**, **Light** or **Dark**.
-- **System tray:** right-click the Jarvis icon to open it, jump to Wireless Transfer, or exit.
+The menu has nine places. **Files**, **This PC**, **Tools** and **Safety** open with tabs along the top; Jarvis remembers the tab you used last.
 
----
+- **Ctrl + K** finds anything and understands short commands, for example `spent 450 on lunch`.
+- The **bell** keeps the last notifications. The **sun or moon** switches between light and dark.
+- **Settings › Look and sound** turns the sounds down or off.
+
+### Library
+Save prompts, skills, snippets, notes and links. **Import skills** finds every `SKILL.md` in a folder. Write `{{topic}}` in a prompt and Jarvis asks for it each time you press **Copy**. The star keeps an item at the top. **Export all** gives you a zip of plain `.md` files.
+
+### Breaks (Tools)
+Every 20 minutes of screen time the screen is covered for 30 seconds, then returns by itself. Change the time, the length or the style there. **Pause for 1 hour** is also in the tray menu.
+
+### Extension changer (Files)
+Pick a folder, choose the endings under **From** and the new one under **To**, check the preview, then **Change**. It renames; it doesn't convert. Undo is in **Safety › History**.
 
 ## 3. Safety first — how Jarvis protects Windows
 
@@ -246,7 +253,7 @@ Every organise, rename, cleanup and restore is written to History *before* it st
 
 ## 16. Finance
 
-Personal and business money in BDT, USD and AUD: accounts, income, expenses, transfers, invoices with PDF, bills, recurring items, budgets and reports. Open **Finance** in the sidebar and use the switch at the top right for **Personal**, **Business** or **Consolidated**. The full guide is in [FINANCE.md](FINANCE.md).
+Personal and business money in BDT, USD and AUD: accounts, income, expenses, transfers, invoices with PDF, bills, recurring items, budgets and reports. Open **Finance** in the sidebar and use the switch at the top right for **Personal**, **Business** or **Both**. The full guide is in [FINANCE.md](FINANCE.md).
 
 ## 17. Updating Jarvis
 

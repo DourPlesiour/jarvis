@@ -14,7 +14,7 @@ AppId={{6F1C2B7A-3E44-4C59-9C1B-7D2A9E1F4A10}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppFullName} {#AppVersion}
-AppPublisher=Jarvis (personal)
+AppPublisher=Jarvis contributors
 AppComments=Personal Windows productivity and system-management suite
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
@@ -57,6 +57,7 @@ Source: "..\docs\KNOWN_LIMITATIONS.md"; DestDir: "{app}\docs"; Flags: ignorevers
 Source: "..\docs\FINANCE.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\docs\UPDATING.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; Comment: "{#AppFullName}"

@@ -18,6 +18,8 @@ Jarvis is built from original code plus the open-source components below. Their 
 | Lucide icons (Lucide contributors) | Interface icons | ISC |
 | github.com/go-pdf/fpdf (Kurt Jung, Olivier Plathey and contributors) | Finance invoice and report PDFs | MIT |
 | Noto Sans and Noto Sans Bengali (The Noto Project Authors) | Fonts embedded in Finance PDFs (subset) | SIL Open Font License 1.1 (`internal/finance/fonts/OFL.txt`) |
+| Inter (The Inter Project Authors) | Text in the interface | SIL Open Font License 1.1 (`internal/api/web/fonts/Inter-LICENSE.txt`) |
+| Ubuntu (Canonical Ltd.) | Headings in the interface | Ubuntu Font Licence 1.0 (`internal/api/web/fonts/Ubuntu-LICENCE.txt`) |
 | Inno Setup (Jordan Russell, Martijn Laan) | Builds the installer (not shipped inside Jarvis) | Inno Setup licence |
 
 The Jarvis icon was supplied by the owner.

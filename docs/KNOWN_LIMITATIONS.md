@@ -1,13 +1,17 @@
 # Known limitations
 
-Jarvis 1.0.0. These are the honest edges of what Jarvis can do, and why.
+Jarvis 5.0.0. These are the honest edges of what Jarvis can do, and why.
 
-## How Jarvis was built and tested
+## Breaks
 
-- **Different technology than the brief suggested.** The original brief preferred C# / .NET 10 / WPF. The build environment couldn't reach NuGet, so a WPF app couldn't be compiled or tested there, and shipping untested code would have broken the brief's own rules. Jarvis is therefore built in **Go**, with the interface in **Microsoft Edge WebView2**, which is built into Windows 11. The result is still a single self-contained `Jarvis.exe` (about 13–19 MB) with no runtime to install, using native Windows APIs throughout: the Known Folder API, the registry, SHFileOperation for the Recycle Bin, MoveFileEx, the COM file dialogs, Shell_NotifyIcon, VERSIONINFO and the event log.
-- **What was tested on Windows APIs.** Every Windows integration was exercised under Wine 9 (a Windows-compatible environment) using `Jarvis.exe --selftest`, and all checks passed. Wine doesn't run WebView2, so the **window itself has not been run on a physical Windows 11 PC yet**. The interface was tested end to end in Chromium, the same engine WebView2 uses. Please run `Jarvis.exe --selftest` on your PC once; it takes seconds.
-- **Installer.** `Jarvis_Setup.exe` was installed and uninstalled silently under Wine 9 in all-users mode. That run checked the files, the Start menu and desktop shortcuts, the "start with Windows" entry, the Apps & Features entry and the firewall rule. It also confirmed that uninstalling removes the program but keeps your data. Per-user mode couldn't be tested under Wine, because Wine lacks the per-user Program Files folder that Windows 10 and 11 provide.
-- **What wasn't tested on a phone.** The phone web app, including recording with pause and resume, chunked uploads, resume after interruption and verified downloads, was tested in headless Chrome with a simulated microphone and an Android user agent, not on a physical Android phone.
+- **Windows can't unlock itself.** With *Lock Windows* you sign in again after each break. The default covers the screen instead and gives it back by itself.
+- **It is a reminder, not a lock.** The Windows key and Ctrl + Alt + Del still work during a break.
+- Breaks run while Jarvis is open or in the tray.
+
+## Sharing between Personal and Business
+
+- What one side owes the other is worked out per currency, from entries paid with the other side's account.
+- Invoice payments stay in Business, and bill payments follow their bill. They can't be moved on their own.
 
 ## Wireless Transfer
 
@@ -48,7 +52,7 @@ Jarvis 1.0.0. These are the honest edges of what Jarvis can do, and why.
 - **Background tasks.** Automatic organisation and automatic backups run while Jarvis is open or in the tray, not as a Windows service.
 - **Microsoft Store app names** come from package identifiers, so a few names look technical (for example "Windows Calculator").
 
-## Finance (1.1.0)
+## Finance
 
 - **Cash basis, not double-entry.** Income and expenses count when money moves. There's no balance sheet, accruals, depreciation, inventory or tax filing. The net result is a cash result, not accrual profit. Export reports to Excel for an accountant.
 - **Bangla text in PDF invoices.** The PDF engine (go-pdf/fpdf) can't shape Bengali script, so Bangla words appear with detached vowel signs. Amounts with ৳ print correctly. The invoice editor warns when Bangla text is used. On-screen Bangla text is unaffected.
@@ -59,8 +63,7 @@ Jarvis 1.0.0. These are the honest edges of what Jarvis can do, and why.
 - **The Finance PIN is not encryption.** It hides Finance inside Jarvis. The database is protected by your Windows account, as for the rest of Jarvis.
 - **Jarvis's app backup** (Backup & Restore page) includes the finance records but not the receipt files. Finance's own backups include both.
 
-## Updater (1.1.0)
+## Updater
 
-- **Tested on Linux, not yet on Windows.** The updater's logic (journal, checksums, swap, validation, rollback, recovery after interruption) was tested with real Jarvis builds on Linux. The Windows-only parts (finding the installation in the registry, closing the Jarvis window, the administrator prompt for all-users installs) compile, but they still need a first run on a real Windows PC.
 - **Whole-program package.** The update carries the full `Jarvis.exe` (compressed) rather than a binary patch; see UPDATING.md for why.
 - **No automatic download.** Jarvis doesn't check the internet for updates; you run the update file you receive.

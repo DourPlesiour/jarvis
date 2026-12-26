@@ -66,14 +66,9 @@ github.com/tetratelabs/wazero/internal/wasm/binary
 github.com/tetratelabs/wazero/internal/wasmdebug
 github.com/tetratelabs/wazero/internal/wasmruntime
 github.com/tetratelabs/wazero/sys
-# golang.org/x/sys v0.41.0 => ../deps/x/sys
+# golang.org/x/sys v0.41.0
 ## explicit; go 1.24.0
 golang.org/x/sys/cpu
 golang.org/x/sys/unix
 golang.org/x/sys/windows
 golang.org/x/sys/windows/registry
-# golang.org/x/crypto => ../deps/x/stub-crypto
-# golang.org/x/sync => ../deps/x/stub-sync
-# golang.org/x/sys => ../deps/x/sys
-# golang.org/x/text => ../deps/x/stub-text
-# lukechampine.com/adiantum => ../deps/x/stub-adiantum

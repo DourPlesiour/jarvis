@@ -19,7 +19,7 @@ Jarvis keeps everything it knows in a single SQLite database, `%LOCALAPPDATA%\Ja
 - Applied versions are recorded in `schema_migrations(version, applied_at)`.
 - On start-up, each migration newer than the recorded version runs inside its own transaction, together with its `schema_migrations` row. A failed migration therefore leaves the database unchanged.
 - **Rule:** never edit a released migration. Append a new one instead (`ALTER TABLE … ADD COLUMN …`, new tables, new indexes) so existing databases upgrade without data loss.
-- The current schema version is **2** (1.1.0 added the Finance tables). It is shown under **Settings › Database**.
+- The current schema version is **6** (2: Finance; 3–4: fees, transfers and rates; 5: Work; 6: sharing, Library and breaks). It is shown under **Settings › Database**.
 - **Copy before every upgrade (1.1.0+).** When an existing database is about to move to a newer version, a consistent copy is saved first as `DatabaseBackups\pre-upgrade-v<from>-to-v<to>-<time>.db`. If the copy can't be made, the upgrade doesn't start.
 - **A failed upgrade is never treated as damage.** A migration failure (`store.ErrMigration`) stops Jarvis with an explanation. The healthy database is left in place, not set aside or replaced with a snapshot.
 - `Jarvis.exe --update-check [--data DIR]` opens the database (which applies migrations), runs the integrity check and prints the result as JSON. The updater uses it to validate an update.
