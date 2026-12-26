@@ -1,0 +1,40 @@
+# Changelog
+
+## 1.1.0 — 22 November 2026
+
+### New
+- **Finance & Accounting** (sidebar › Finance): personal and business ledgers in BDT, USD and AUD; accounts and wallets; income, expenses, transfers; invoices with PDF, payments and revisions; customers and vendors; bills; recurring items; budgets; 11 reports with PDF/Excel/CSV export; live exchange rates with frozen historical rates; optional PIN; verified finance backups and restore; audit history. See [docs/FINANCE.md](docs/FINANCE.md).
+- **Updater** `Jarvis-Update-<version>.exe`: in-place updates with backup, verification, database migration check, automatic rollback and interrupted-update recovery. See [docs/UPDATING.md](docs/UPDATING.md).
+- `Jarvis.exe --update-check` (used by the updater).
+
+### Changed (existing files; small, targeted edits)
+
+| File | Change |
+|---|---|
+| `internal/store/migrations.go` | Migration 2 appended (Finance tables). Migration 1 untouched |
+| `internal/store/store.go` | Copy of the database before any schema upgrade; `ErrMigration`; `LatestSchema()` |
+| `internal/app/app.go` | Creates the Finance service, runs its background tick on its own goroutine, treats a failed upgrade as an error (not as damage), one-time "updated" notice |
+| `internal/api/api.go` | Registers the Finance routes; adds Finance hits to Ctrl+K search (only while unlocked) |
+| `cmd/jarvis/main.go`, `cmd/jarvis/host_windows.go` | `--update-check` flag; listens for the updater's quit signal |
+| `internal/config/config.go` | Version 1.1.0 |
+| `internal/api/web/js/app.js` | Finance sidebar entry; finance icons in the Ctrl+K palette |
+| `internal/api/web/js/core.js` | API errors carry the server's response data (used for the duplicate confirmation) |
+| `internal/api/web/styles.css` | Finance styles appended; toasts no longer block clicks on dialog buttons |
+| `internal/api/web/icons.svg` | 37 Lucide icons added |
+| `build/resources/jarvis.rc`, `cmd/jarvis/rsrc_windows_amd64.syso` | Version resource 1.1.0 |
+| `build.sh`, `build.ps1` | Default version 1.1.0; also build the update package and `Jarvis-Update-<version>.exe` |
+| `installer/jarvis.iss` | Version 1.1.0; ships FINANCE.md and UPDATING.md; removes updater leftovers on uninstall |
+| `go.mod`, `go.sum`, `vendor/modules.txt` | New dependency go-pdf/fpdf v0.9.0 |
+| `README.md`, `THIRD_PARTY_NOTICES.md`, `docs/*.md`, `DEVELOPMENT_STATUS.md` | Documentation |
+
+### New files
+`internal/finance/` (service, fonts, tests), `internal/api/finance.go` (+ test), `internal/api/web/js/pages/finance.js` and `pages/finance/*`, `internal/updater/` (+ tests), `cmd/jarvis-update/`, `cmd/build-update/`, `cmd/jarvis/updatecheck.go`, `internal/store/migrate_test.go`, `docs/FINANCE.md`, `docs/UPDATING.md`, `CHANGELOG.md`, `.gitignore`.
+
+### New dependencies
+- `github.com/go-pdf/fpdf` v0.9.0 (MIT): PDF generation. Only its root package is vendored, and it uses only the Go standard library.
+- Noto Sans and Noto Sans Bengali fonts (SIL OFL 1.1): embedded subsets for PDFs.
+
+No other dependencies were added. Excel files are written by Jarvis itself, PIN hashing uses Go's standard `crypto/pbkdf2`, and the interface keeps using the vendored Preact/htm with no build step.
+
+## 1.0.0 — 16 November 2026
+First release (13 modules, Safety Guard, installer).

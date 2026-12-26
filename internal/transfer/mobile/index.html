@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="referrer" content="no-referrer">
+<title>Jarvis · Wireless Transfer</title>
+<link rel="icon" href="/icon.png">
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <img src="/icon.png" alt="" class="logo">
+  <div class="brand"><strong>Jarvis</strong><span id="conn">Wireless Transfer</span></div>
+  <button id="btn-disconnect" class="ghost small hidden" type="button">Disconnect</button>
+</header>
+
+<main>
+  <section id="s-loading" class="screen card center">
+    <div class="spinner"></div>
+    <p>Connecting to your PC…</p>
+  </section>
+
+  <section id="s-unpaired" class="screen card hidden">
+    <h1>Scan the QR code</h1>
+    <p>Open <b>Jarvis › Wireless Transfer</b> on your PC, click <b>Generate QR code</b>, and scan it with your phone's camera.</p>
+  </section>
+
+  <section id="s-pin" class="screen card hidden">
+    <h1>Enter the PIN</h1>
+    <p>Type the 6-digit PIN shown on your PC next to the QR code.</p>
+    <form id="pin-form" autocomplete="off">
+      <input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="••••••" aria-label="PIN" autofocus>
+      <button class="primary wide" type="submit">Connect</button>
+    </form>
+    <p id="pin-msg" class="msg"></p>
+  </section>
+
+  <section id="s-ended" class="screen card hidden">
+    <h1>Session ended</h1>
+    <p id="ended-reason">The session has ended.</p>
+    <p class="muted">To connect again, click <b>Generate QR code</b> in Jarvis on your PC and scan the new code.</p>
+  </section>
+
+  <section id="s-main" class="screen hidden">
+    <!-- SEND -->
+    <div id="tab-send" class="tab">
+      <div class="card">
+        <h2>Send to PC</h2>
+        <p class="muted">Files go straight to your PC over Wi-Fi — nothing is uploaded to the internet.</p>
+        <div class="grid2">
+          <label class="bigbtn"><input id="pick-files" type="file" multiple hidden><span class="ico">📄</span>Files</label>
+          <label class="bigbtn"><input id="pick-media" type="file" accept="image/*,video/*" multiple hidden><span class="ico">🎞️</span>Photos &amp; videos</label>
+          <label class="bigbtn"><input id="pick-folder" type="file" webkitdirectory multiple hidden><span class="ico">📁</span>A folder</label>
+          <label class="bigbtn"><input id="pick-audio" type="file" accept="audio/*" multiple hidden><span class="ico">🎙️</span>Recordings</label>
+        </div>
+      </div>
+      <div id="queue-card" class="card hidden">
+        <div class="row between"><h2>Transfers</h2><span id="queue-total" class="muted"></span></div>
+        <div id="queue-status" class="msg"></div>
+        <div class="bar big"><i id="queue-bar"></i></div>
+        <ul id="queue" class="list"></ul>
+      </div>
+    </div>
+
+    <!-- RECORD -->
+    <div id="tab-record" class="tab hidden">
+      <div class="card" id="rec-card">
+        <div class="row between"><h2>Voice recorder</h2><span id="rec-state" class="pill">Ready</span></div>
+        <div id="rec-unavailable" class="warn hidden"></div>
+        <div id="rec-controls">
+          <div class="field">
+            <label for="rec-format">Format</label>
+            <select id="rec-format"></select>
+          </div>
+          <div class="row wrap gap">
+            <label class="check"><input type="checkbox" id="rec-ns"> Noise suppression</label>
+            <label class="check"><input type="checkbox" id="rec-agc"> Auto gain</label>
+          </div>
+          <div class="field">
+            <label for="rec-label">Take name (optional)</label>
+            <input id="rec-label" maxlength="60" placeholder="e.g. Intro, take 2">
+          </div>
+          <div class="timer" id="rec-timer">00:00.0</div>
+          <canvas id="rec-wave" height="90"></canvas>
+          <div class="meter"><i id="rec-level"></i></div>
+          <p id="rec-clip" class="msg warnText"></p>
+          <div class="row center gap">
+            <button id="rec-start" class="rec" type="button" aria-label="Record"><span></span></button>
+            <button id="rec-pause" class="secondary hidden" type="button">Pause</button>
+            <button id="rec-stop" class="secondary hidden" type="button">Stop</button>
+          </div>
+        </div>
+        <div id="rec-review" class="hidden">
+          <canvas id="rec-full" height="70"></canvas>
+          <audio id="rec-audio" controls preload="metadata"></audio>
+          <p id="rec-info" class="muted"></p>
+          <div class="row gap wrap">
+            <button id="rec-send" class="primary" type="button">Send to PC</button>
+            <button id="rec-redo" class="secondary" type="button">Re-record</button>
+            <a id="rec-save" class="secondary btnlink" download>Save on phone</a>
+          </div>
+          <p id="rec-msg" class="msg"></p>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Use your phone's recorder instead</h2>
+        <p class="muted">If recording here doesn't work, record with your phone's own app and send the file.</p>
+        <label class="bigbtn wide"><input id="pick-recording" type="file" accept="audio/*" hidden><span class="ico">⬆️</span>Choose a recording</label>
+      </div>
+    </div>
+
+    <!-- FROM PC -->
+    <div id="tab-pc" class="tab hidden">
+      <div class="card">
+        <div class="row between"><h2>From your PC</h2><button id="shares-refresh" class="ghost small" type="button">Refresh</button></div>
+        <p class="muted">Files you choose in Jarvis on your PC appear here.</p>
+        <ul id="shares" class="list"></ul>
+        <p id="shares-empty" class="muted">Nothing shared yet. In Jarvis, click <b>Send files to phone</b>.</p>
+      </div>
+    </div>
+
+    <!-- ACTIVITY -->
+    <div id="tab-activity" class="tab hidden">
+      <div class="card">
+        <div class="row between"><h2>This session</h2><button id="hist-refresh" class="ghost small" type="button">Refresh</button></div>
+        <ul id="history" class="list"></ul>
+        <p id="history-empty" class="muted">No transfers yet.</p>
+        <p class="muted small" id="expires"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav id="tabs" class="tabs hidden">
+  <button data-tab="send" class="active" type="button"><span>⬆️</span>Send</button>
+  <button data-tab="record" type="button"><span>🎙️</span>Record</button>
+  <button data-tab="pc" type="button"><span>⬇️</span>From PC</button>
+  <button data-tab="activity" type="button"><span>🕘</span>Activity</button>
+</nav>
+<div id="toast" class="toast hidden"></div>
+</body>
+</html>

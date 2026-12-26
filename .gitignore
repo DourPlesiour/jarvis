@@ -1,0 +1,15 @@
+build/out/
+cmd/jarvis-update/payload/update.zip
+# never commit personal data, keys or built programs
+*.db
+*.db-wal
+*.db-shm
+*.log
+*.key
+*.pem
+*.crt
+*.exe
+*.jarvisbak
+Backups/
+/data/
+.env

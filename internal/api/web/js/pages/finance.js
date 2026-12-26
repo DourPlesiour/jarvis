@@ -1,0 +1,98 @@
+// Finance & Accounting module (Jarvis 1.1.0): personal and business ledgers,
+// invoices, bills, recurring items, budgets, reports and backups.
+import { html, useState, useEffect, useCallback, Page, Btn, Icon, Banner, Tabs, Seg, openModal, toast, toastError, get, post } from '../core.js';
+import { ENV_LABEL } from './finance/fcore.js';
+import { FinDashboard } from './finance/dashboard.js';
+import { Transactions, TxEditor, TransferEditor } from './finance/transactions.js';
+import { Invoices, InvoiceEditor, InvoiceView } from './finance/invoices.js';
+import { Contacts, Accounts, Bills } from './finance/people.js';
+import { Planning } from './finance/planning.js';
+import { Reports } from './finance/reports.js';
+import { FinSettings, LockScreen } from './finance/fsettings.js';
+import { PaymentDialog, AccountEditor } from './finance/editors.js';
+
+const TABS = [
+  { id: 'dashboard', label: 'Overview', icon: 'layout-dashboard', C: FinDashboard },
+  { id: 'transactions', label: 'Transactions', icon: 'banknote', C: Transactions },
+  { id: 'invoices', label: 'Invoices', icon: 'receipt', C: Invoices },
+  { id: 'bills', label: 'Bills', icon: 'file-text', C: Bills },
+  { id: 'contacts', label: 'Customers & vendors', icon: 'users', C: Contacts },
+  { id: 'accounts', label: 'Accounts', icon: 'wallet', C: Accounts },
+  { id: 'planning', label: 'Recurring & budgets', icon: 'repeat', C: Planning },
+  { id: 'reports', label: 'Reports', icon: 'chart-column', C: Reports },
+  { id: 'settings', label: 'Settings & backup', icon: 'settings', C: FinSettings },
+];
+
+function parseRoute() {
+  const m = location.hash.match(/^#\/finance(?:\/([a-z]+))?(?:\?(.*))?$/);
+  const tab = m && m[1] && TABS.some((t) => t.id === m[1]) ? m[1] : 'dashboard';
+  return { tab, params: Object.fromEntries(new URLSearchParams((m && m[2]) || '')) };
+}
+
+const store = { get: (k, d) => { try { return localStorage.getItem(k) || d; } catch (_) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* ignore */ } } };
+
+export function Finance({ ctx }) {
+  const [route, setRoute] = useState(parseRoute());
+  const [env, setEnvState] = useState(store.get('jarvis.finance.env', 'business'));
+  const [meta, setMeta] = useState(null);
+  const [locked, setLocked] = useState(false);
+  const [err, setErr] = useState(null);
+  const [tick, setTick] = useState(0);
+  const loadMeta = useCallback(async () => {
+    try { const m = await get('/api/finance/meta'); setMeta(m); setLocked(false); setErr(null); }
+    catch (e) { if (e.status === 423) setLocked(true); else setErr(e); }
+  }, []);
+  useEffect(() => { loadMeta(); }, []);
+  useEffect(() => {
+    const f = () => setRoute(parseRoute());
+    window.addEventListener('hashchange', f);
+    return () => window.removeEventListener('hashchange', f);
+  }, []);
+  // if the server locks Finance (idle timeout), show the lock screen
+  useEffect(() => {
+    const t = setInterval(async () => { try { const s = await get('/api/finance/lock'); if (s.pinSet && !s.unlocked) setLocked(true); } catch (_) { /* ignore */ } }, 30000);
+    return () => clearInterval(t);
+  }, []);
+  const setEnv = (e) => { setEnvState(e); store.set('jarvis.finance.env', e); };
+  const go = (tab, params = {}) => {
+    const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v != null && v !== '')).toString();
+    location.hash = '#/finance/' + tab + (q ? '?' + q : '');
+  };
+  const refresh = () => { loadMeta(); setTick((t) => t + 1); };
+  if (locked) return html`<${Page} title="Finance"><${LockScreen} onUnlock=${() => { loadMeta(); setTick((t) => t + 1); }} /></${Page}>`;
+  if (err) return html`<${Page} title="Finance"><${Banner} kind="bad" title="Finance couldn't load" actions=${html`<${Btn} onClick=${loadMeta}>Retry</${Btn}>`}>${err.message}</${Banner}></${Page}>`;
+  if (!meta) return html`<div class="empty" style="margin-top:20vh"><${Icon} n="refresh-cw" cls="spin" /><p>Opening Finance…</p></div>`;
+  const cur = env === 'all' ? meta.settings.reportingCurrency.business : meta.settings.reportingCurrency[env];
+  const refreshRates = async () => {
+    try { await post('/api/finance/rates/refresh'); toast('Exchange rates updated', 'ok', 2500); refresh(); } catch (e) { toastError(e); }
+  };
+  const F = { meta, env, cur, tick, params: route.params, go, refresh, refreshRates, ctx };
+  const after = (r) => { if (r) refresh(); return r; };
+  F.actions = {
+    income: (preset) => openModal(TxEditor, { F, kind: 'income', preset }).then(after),
+    expense: (preset) => openModal(TxEditor, { F, kind: 'expense', preset }).then(after),
+    transfer: (preset) => openModal(TransferEditor, { F, preset }).then(after),
+    p2p: () => openModal(TransferEditor, { F, preset: { method: 'p2p', platform: 'Binance P2P' } }).then(after),
+    withdrawal: () => openModal(TransferEditor, { F, preset: { method: 'withdrawal', platform: 'Payoneer' } }).then(after),
+    account: () => openModal(AccountEditor, { F }).then(after),
+    payment: () => openModal(PaymentDialog, { F }).then(after),
+    invoice: async (preset) => {
+      const r = await openModal(InvoiceEditor, { F, invoice: null, preset });
+      if (r) { refresh(); openModal(InvoiceView, { F, id: r.id }).then(refresh); }
+      return r;
+    },
+  };
+  const tab = TABS.find((t) => t.id === route.tab) || TABS[0];
+  const lockNow = async () => { await post('/api/finance/lock/lock').catch(toastError); setLocked(true); };
+  return html`<${Page} title="Finance" sub=${tab.id === 'dashboard' ? (env === 'all' ? 'Personal and business together (read-only totals). Switch to one ledger to add entries.' : ENV_LABEL[env] + ' finance — figures in ' + cur + ' unless shown otherwise.') : null}
+    actions=${html`<${Seg} value=${env} onChange=${setEnv} options=${[{ id: 'personal', label: 'Personal' }, { id: 'business', label: 'Business' }, { id: 'all', label: 'Consolidated' }]} />
+      <${Btn} icon="arrow-down-left" onClick=${() => F.actions.income()}>Income</${Btn}>
+      <${Btn} icon="arrow-up-right" onClick=${() => F.actions.expense()}>Expense</${Btn}>
+      <${Btn} icon="file-plus" onClick=${() => F.actions.invoice()}>Invoice</${Btn}>
+      <${Btn} icon="hand-coins" title="Record an invoice payment" onClick=${() => F.actions.payment()}>Payment</${Btn}>
+      <${Btn} icon="arrow-left-right" title="Transfer, Payoneer withdrawal or P2P exchange" onClick=${() => F.actions.transfer()}>Transfer / P2P</${Btn}>
+      ${meta.settings.pinSet && html`<${Btn} kind="ghost" icon="lock" title="Lock Finance" onClick=${lockNow} />`}`}>
+    <${Tabs} value=${tab.id} onChange=${(id) => go(id)} tabs=${TABS.map((t) => ({ id: t.id, label: t.label, icon: t.icon }))} />
+    <div class="fin" key=${tab.id}><${tab.C} F=${F} /></div>
+  </${Page}>`;
+}
