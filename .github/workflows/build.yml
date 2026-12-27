@@ -23,7 +23,11 @@ jobs:
           name: Jarvis for Windows
           path: build/out/Jarvis-*-Windows-Setup.exe
   mac:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-latest] # Intel and Apple chips
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -41,5 +45,5 @@ jobs:
           sleep 8 && grep -q "http://127.0.0.1" out.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Jarvis for Mac
+          name: Jarvis for Mac (${{ matrix.os }})
           path: build/out/Jarvis-Mac.zip
