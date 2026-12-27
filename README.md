@@ -27,7 +27,7 @@ Press **Ctrl + K** anywhere to find something or add it in a sentence.
 
 ## Install or update
 
-**[Download the latest version](https://github.com/DourPlesiour/jarvis/releases/latest)** for Windows or Mac. Free and open source (MIT).
+**[Download the latest version](https://github.com/DourPlesiour/jarvis/releases/latest)** for Windows. Free and open source (MIT).
 
 ### Windows
 
@@ -41,6 +41,8 @@ If Jarvis is already installed, the same file updates it and keeps your data. It
 Needs Windows 10 (1809+) or Windows 11, 64-bit, with Microsoft Edge WebView2 (built into Windows 11).
 
 ### Mac
+
+There is no Mac download yet: it is added once it passes its checks on real Macs. You can build it from the code now, see [docs/BUILD.md](docs/BUILD.md).
 
 1. Unzip **`Jarvis-5.0.0-Mac.zip`** and drag **Jarvis** into **Applications**.
 2. Open it. The first time, macOS says it can't check the app. Click **Done**, then open **System Settings › Privacy & Security**, scroll down and click **Open Anyway**.

@@ -45,15 +45,15 @@ jobs:
       - name: Publish
         run: |
           $v = $env:TAG.TrimStart('v')
-          $files = "Jarvis-$v-Windows-Setup.exe", "Jarvis-$v-Mac.zip"
+          $files = @("Jarvis-$v-Windows-Setup.exe")
           Set-Location build/out
           $files | ForEach-Object { "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $_" } | Set-Content SHA256SUMS.txt
           $notes = @"
           **Windows 10 or 11:** download ``Jarvis-$v-Windows-Setup.exe`` and run it. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. It also updates an older Jarvis and keeps your data.
 
-          **Mac (macOS 12 or newer):** download ``Jarvis-$v-Mac.zip``, unzip it and drag Jarvis into Applications. The first time, click **Done**, then **System Settings > Privacy & Security > Open Anyway**. The Mac version is new and has had little use on real Macs.
+          **Mac:** no download yet. The code is here, and the app is added once it passes its checks on real Macs.
 
-          Jarvis isn't code-signed, which is why both systems warn you. These files were built by GitHub from the code in this repository.
+          Jarvis isn't code-signed, which is why Windows warns you. These files were built by GitHub from the code in this repository.
 
           What's new: [CHANGELOG.md](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:TAG/CHANGELOG.md)
           "@
