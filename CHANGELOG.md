@@ -5,6 +5,9 @@
 Installs over any earlier version and keeps your data. The database is copied before the upgrade.
 
 ### New
+- **Jarvis for Mac** (macOS 12 or newer, Apple and Intel chips). The same app with its own Safety Guard rules for macOS. Startup programs, creative plug-ins and full-screen breaks are Windows only.
+- **One setup window.** `Jarvis-5.0.0-Windows-Setup.exe` installs or updates: pick *Fast install* or choose the folder and options, watch the progress, open Jarvis. No console window.
+- **Pro tools in Finance**, off until you turn them on: profit layers (CM1, CM2, CM3), break-even, ROI and ad return, NPV and IRR, a check of your records, loan plans, price elasticity, inflation and growth.
 - **Share money between Personal and Business.** Pay from any account in either ledger, split an entry by percentage or amount, move entries in bulk, and see who owes whom. *Settle up* records the payment back without counting it as income or an expense.
 - **Library** for prompts, `SKILL.md` files, snippets, notes and links: search, tags, pinning, import, export as zip, and `{{blanks}}` that Jarvis asks for when you copy.
 - **Breaks.** Every 20 minutes the screen is covered for 30 seconds, then comes back by itself. Length, timing and style (cover, lock Windows, or only a reminder) are up to you. It waits for calls and full-screen apps, and stepping away counts as a break. Optional water, stretch and wind-down reminders.
@@ -16,7 +19,8 @@ Installs over any earlier version and keeps your data. The database is copied be
 
 ### Changed
 - Seventeen menu entries became nine, with tabs inside each section. Old links and search still work.
-- New look in light and dark. Headings use Ubuntu, text uses Inter; both ship with the app.
+- New look in light and dark, built from three colours: one dark, one light and one blue. Headings use Ubuntu, text uses Inter; both ship with the app.
+- Smooth movement: buttons press in, tabs slide, numbers count up, finished actions turn into a tick, sections rise into place. *Settings, Look and sound* turns it off, and Jarvis follows your system's reduced-motion setting.
 - Clean `go.mod`: libraries are the unmodified official releases.
 
 ## 1.2.0 to 1.4.0

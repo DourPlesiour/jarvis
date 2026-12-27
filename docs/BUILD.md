@@ -1,6 +1,6 @@
 # Building Jarvis
 
-Jarvis builds into a single `Jarvis.exe` (Windows x64) plus an Inno Setup installer, `Jarvis_Setup.exe`. The exe needs no runtime on the target PC. All Go dependencies are vendored in `vendor/`, so a build works offline.
+One script builds both versions: `Jarvis-<version>-Windows-Setup.exe` and `Jarvis-<version>-Mac.zip`. Neither needs a runtime on the target computer. All Go dependencies are vendored in `vendor/`, so a build works offline.
 
 ## What you need
 
@@ -23,22 +23,22 @@ No C compiler is needed: SQLite runs as WebAssembly inside the Go binary (`CGO_E
    .\build.ps1 -Version 1.1.1  # or a specific version
    ```
 
-The script runs the tests, builds `build\out\Jarvis.exe` and the updater `build\out\Jarvis-Update-<version>.exe` (see [UPDATING.md](UPDATING.md)), and, if Inno Setup is found in its default location, builds `build\out\Jarvis_Setup.exe`.
+The script runs the tests, then builds `build\out\Jarvis-<version>-Windows-Setup.exe` and `build\out\Jarvis-<version>-Mac.zip`. Without Inno Setup the Windows file can update Jarvis but not install it for the first time.
 
 If PowerShell blocks the script, run `Set-ExecutionPolicy -Scope Process Bypass` first, in the same window.
 
 ## On Linux or macOS (cross-compile)
 
 ```bash
-./build.sh                                  # tests + Jarvis.exe + Jarvis-Update-<version>.exe
+./build.sh                                  # tests + both versions
 VERSION=1.1.1 ./build.sh                    # set the version
-ISCC=~/.wine/drive_c/InnoSetup6/ISCC.exe ./build.sh   # also build the installer through Wine
+ISCC=~/.wine/drive_c/InnoSetup6/ISCC.exe ./build.sh   # include the first-install part through Wine
 ```
 
 Notes for Wine:
 - Use the 64-bit Inno Setup compiler path that exists in your Wine prefix.
 - `Compression=lzma2/max` is used rather than `ultra64`, because the 32-bit compiler runs out of memory under Wine with `ultra64`.
-- Running the *installer* under Wine needs a display (`xvfb-run -a wine Jarvis_Setup.exe …`). Without one, Inno Setup fails with "System Error. Code: 120".
+- Running the *installer* under Wine needs a display (`xvfb-run -a wine Jarvis-5.0.0-Windows-Setup.exe …`). Without one, Inno Setup fails with "System Error. Code: 120".
 
 ## Manual build commands
 
@@ -91,6 +91,16 @@ Pinned versions (newer releases need Go 1.26):
 
 The web interface uses vendored Preact 10.29.8 and htm 3.1.1 ES modules (`internal/api/web/vendor/`), with no Node or build step.
 
+## The Mac app
+
+```bash
+go run ./cmd/build-mac -version 5.0.0 -out build/out/Jarvis-5.0.0-Mac.zip
+```
+
+This works on Windows, Linux and macOS. It builds for Apple and Intel chips, joins both, adds the icon and `Info.plist`, and writes an ad-hoc signature (`cmd/build-mac/sign.go`) so macOS doesn't call the downloaded app damaged. With an Apple developer account, sign and notarise `Jarvis.app` yourself afterwards. The Mac job in `.github/workflows/build.yml` checks the signature with Apple's `codesign` and starts the app.
+
+On a Mac, `Jarvis.app` starts a background process and exits. The background process listens on a socket in the data folder, so opening the app again shows the window.
+
 ## Developing without Windows
 
 On Linux/macOS, `go run ./cmd/jarvis --serve` starts the local API and prints a URL you can open in Chrome. Windows-only functions return safe fallbacks. Environment variables help simulate a Windows profile:
@@ -110,7 +120,7 @@ On Linux/macOS, `go run ./cmd/jarvis --serve` starts the local API and prints a 
 
 ## Checking a build on a real PC
 
-1. Install with `Jarvis_Setup.exe` (or run `Jarvis.exe` directly).
+1. Install with the setup file (or run `Jarvis.exe` directly).
 2. Open Command Prompt or PowerShell.
 3. Run:
 
@@ -126,6 +136,6 @@ The self-test checks known folders, Safety Guard levels, SQLite, journaled move 
 
 - **New dependency:** `github.com/go-pdf/fpdf` v0.9.0 (MIT, standard library only). Only its root package is vendored in `vendor/github.com/go-pdf/fpdf`.
 - **Fonts:** `internal/finance/fonts/` holds subsets of Noto Sans (Latin) and Noto Sans Bengali (৳), embedded in the exe (SIL OFL 1.1).
-- **Version resource:** `cmd/jarvis/rsrc_windows_amd64.syso` carries version 5.0.0. `jarvis.rc` matches it. `cmd/jarvis-update/` uses a copy of the same resource (icon + manifest).
-- **Update package:** `go run ./cmd/build-update -exe build/out/Jarvis.exe -version X` writes `cmd/jarvis-update/payload/update.zip`, which `go build ./cmd/jarvis-update` embeds. The build scripts do both and delete the zip afterwards.
+- **Version resource:** `cmd/jarvis/rsrc_windows_amd64.syso` carries version 5.0.0. `jarvis.rc` matches it. `cmd/jarvis-setup/` uses a copy of the same resource (icon + manifest).
+- **Update package:** `go run ./cmd/build-update -exe build/out/Jarvis.exe -version X` writes `cmd/jarvis-setup/payload/update.zip`, which `go build ./cmd/jarvis-setup` embeds. The build scripts do both and delete the zip afterwards.
 - **Tests:** `go test ./...` now includes the finance package, the finance API, database migration from 1.0.0 and the updater (rollback, recovery, compatibility). The updater tests run on Linux/macOS (they use stand-in executables).

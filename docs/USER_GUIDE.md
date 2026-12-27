@@ -1,21 +1,29 @@
 # Jarvis — User Guide
 
-Jarvis is your personal PC Control Center for Windows 11. Everything runs on your PC: no account, no cloud, no telemetry. The only network feature is Wireless Transfer, and it only works on your own Wi-Fi.
+Jarvis is your personal control center for Windows and Mac. Everything runs on your computer: no account, no cloud, no telemetry. The only network features are Wireless Transfer, which only works on your own Wi-Fi, and exchange rates in Finance.
+
+On a Mac some names differ: Recycle Bin is Trash, File Explorer is Finder.
 
 ---
 
 ## 1. Installing
 
-1. Double-click **Jarvis_Setup.exe**.
-2. Windows SmartScreen may say "Windows protected your PC" because Jarvis isn't code-signed. Click **More info**, then **Run anyway**.
-3. Choose **Install for me only** (recommended, no administrator password) or **Install for all users**.
-4. Pick the install folder (you can change it), then choose the options you want:
-   - **Create a desktop shortcut**
-   - **Start Jarvis when I sign in** (it opens quietly in the system tray)
-   - **Allow Wireless Transfer through Windows Firewall** (only shown for all-users installs)
-5. Click **Install**, then **Finish** to open Jarvis.
+**Windows**
 
-**Uninstalling:** go to Windows **Settings › Apps › Installed apps › Jarvis › Uninstall**. Your own files are never touched. Jarvis's history and settings stay in `%LOCALAPPDATA%\Jarvis`, and your backups stay where you saved them, so a reinstall picks up where you left off.
+1. Double-click **Jarvis-5.0.0-Windows-Setup.exe**. The window shows the version you're installing.
+2. Windows SmartScreen may say "Windows protected your PC" because Jarvis isn't code-signed. Click **More info**, then **Run anyway**.
+3. Click **Fast install**, or **Choose for myself** to pick who it's for, the folder, a desktop shortcut and starting with Windows.
+4. Watch the progress, then click **Open Jarvis**.
+
+If Jarvis is already installed, the same window updates it and keeps your data.
+
+**Mac**
+
+1. Unzip **Jarvis-5.0.0-Mac.zip** and drag **Jarvis** into **Applications**.
+2. Open it. The first time, click **Done**, then go to **System Settings › Privacy & Security** and click **Open Anyway**.
+3. macOS may ask to allow access to folders, to Finder (for the Trash) or to your local network (for your phone). Jarvis works without them, except for those features.
+
+**Uninstalling:** on a Mac, turn off **Start Jarvis when I sign in**, quit Jarvis and move it to the Trash. On Windows, go to **Settings › Apps › Installed apps › Jarvis › Uninstall**. Your own files are never touched. Jarvis's history and settings stay in `%LOCALAPPDATA%\Jarvis`, and your backups stay where you saved them, so a reinstall picks up where you left off.
 
 ---
 
@@ -25,7 +33,7 @@ The menu has nine places. **Files**, **This PC**, **Tools** and **Safety** open 
 
 - **Ctrl + K** finds anything and understands short commands, for example `spent 450 on lunch`.
 - The **bell** keeps the last notifications. The **sun or moon** switches between light and dark.
-- **Settings › Look and sound** turns the sounds down or off.
+- **Settings › Look and sound** turns the sounds or the animations down or off.
 
 ### Library
 Save prompts, skills, snippets, notes and links. **Import skills** finds every `SKILL.md` in a folder. Write `{{topic}}` in a prompt and Jarvis asks for it each time you press **Copy**. The star keeps an item at the top. **Export all** gives you a zip of plain `.md` files.
@@ -257,7 +265,7 @@ Personal and business money in BDT, USD and AUD: accounts, income, expenses, tra
 
 ## 17. Updating Jarvis
 
-Run `Jarvis-Update-<version>.exe`. It closes Jarvis, keeps a copy of everything it replaces, upgrades your data, checks it and starts the new version, and it rolls back automatically if anything fails. See [UPDATING.md](UPDATING.md).
+Run the new `Jarvis-<version>-Windows-Setup.exe`. It closes Jarvis, keeps a copy of everything it replaces, upgrades your data, checks it and starts the new version, and it rolls back automatically if anything fails. See [UPDATING.md](UPDATING.md).
 
 ## 18. Troubleshooting
 

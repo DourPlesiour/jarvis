@@ -95,3 +95,15 @@ Jarvis uses a **cash-basis transaction ledger**, the right fit for a freelancer 
 - **Export Finance database** saves a standalone SQLite `.db` with only the finance data.
 - **Audit history** records every create, edit, delete, restore, revision and settings change.
 - **Where data lives:** finance records are in Jarvis's database (`%LOCALAPPDATA%\Jarvis\jarvis.db`), which has daily snapshots, integrity checks and a copy made before every upgrade. Nothing is stored in the program folder, so updates and reinstalls never touch it.
+
+## 9. Pro tools (optional)
+
+Off until you turn them on: **Settings & backup › Pro tools**. They add a **Pro** tab and change nothing in your records, so you can turn them off again at any time.
+
+- **Profit:** revenue less direct costs (CM1), less costs per order such as fees and shipping (CM2), less marketing (CM3), then what is left after fixed costs. You choose which category counts where. *What if?* shows the effect of a price, volume or cost change. Break-even shows how much you must sell.
+- **ROI:** return on a purchase, on ads (ROAS and cost per customer), the value of a customer, and whether a project is worth it (NPV and IRR).
+- **Book check:** looks for things worth a second look, such as possible duplicates and missing categories. It helps you keep tidy books; it isn't an official audit.
+- **Loans:** the plan for weekly, two-weekly or monthly payments, and the real yearly cost of flat-rate and reducing-rate loans.
+- **Economics:** price elasticity, inflation and growth with interest.
+
+These are calculations, not financial advice.

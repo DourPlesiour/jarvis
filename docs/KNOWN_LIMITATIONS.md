@@ -2,6 +2,14 @@
 
 Jarvis 5.0.0. These are the honest edges of what Jarvis can do, and why.
 
+## Mac
+
+- **New and lightly used.** The Mac version is built and tested without a person clicking through every page on a Mac. Please report problems.
+- **Not registered with Apple.** The first time, you allow it in System Settings › Privacy & Security.
+- **Opens in a browser window** (Chrome, Edge or Brave without the browser's buttons, otherwise Safari). There is no menu bar icon.
+- **Breaks** appear as a message and inside the Jarvis window. They don't cover the screen.
+- **Not included:** startup programs, creative plug-ins, leftovers of removed apps, and Undo for items in the Trash (put them back from the Trash).
+
 ## Breaks
 
 - **Windows can't unlock itself.** With *Lock Windows* you sign in again after each break. The default covers the screen instead and gives it back by itself.

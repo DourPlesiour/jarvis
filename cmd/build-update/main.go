@@ -43,7 +43,7 @@ func main() {
 	}
 	m := updater.Manifest{App: "Jarvis", Version: *version, MinFromVersion: *minFrom, Schema: store.LatestSchema(),
 		AppID: "{6F1C2B7A-3E44-4C59-9C1B-7D2A9E1F4A10}",
-		Notes: []string{"Share entries between Personal and Business", "Library, eye breaks and extension changer", "New look in light and dark"}}
+		Notes: []string{"New look with smooth movement, in light and dark", "Share entries between Personal and Business", "Library, eye breaks, work timer and optional pro finance tools"}}
 	b, err := updater.BuildPackage(m, files)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
