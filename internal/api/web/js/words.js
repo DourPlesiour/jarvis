@@ -4,6 +4,7 @@
 export const isMac = /Mac/.test(navigator.platform || '') && !/iPhone|iPad/.test(navigator.userAgent);
 
 const SWAP = [
+  [/Start menu/g, 'Applications folder'],
   [/Windows' Known Folders, the registry/g, 'your folders, your apps'],
   [/Show in Explorer/g, 'Show in Finder'],
   [/(the )?Windows Recycle Bin/g, (_, t) => (t ? 'the Trash' : 'Trash')],

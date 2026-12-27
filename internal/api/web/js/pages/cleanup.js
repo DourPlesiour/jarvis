@@ -101,7 +101,7 @@ export function Cleanup({ ctx }) {
         ${cats.has('duplicates') && html`<div class="row mt small"><span class="muted">Duplicates by</span><select class="inp" value=${dupMode} onChange=${(e) => setDupMode(e.target.value)}>
           <option value="content">Identical content (SHA-256) — recommended</option><option value="name">Same name and size (quick, unverified)</option><option value="size">Same size only (quick, unverified)</option></select></div>`}
       </${Card}>
-      <${Card} title="Folders to scan" sub="for duplicates, large, old and empty items">
+      <${Card} title="Folders to scan" sub="duplicates, large, old">
         <ul class="list">${roots.map((r) => html`<li><${Icon} n="folder" cls="sm faint" /><span class="grow ellip mono small" title=${r}>${r}</span><${Btn} size="sm" kind="ghost" icon="x" title="Remove" onClick=${() => setRoots(roots.filter((x) => x !== r))} /></li>`)}</ul>
         <${Btn} size="sm" icon="plus" onClick=${async () => { const p = await pickFolder('Add a folder to scan'); if (p) setRoots([...roots, p]); }}>Add folder</${Btn}>
       </${Card}>

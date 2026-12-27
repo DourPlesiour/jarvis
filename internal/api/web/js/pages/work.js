@@ -67,7 +67,7 @@ export function TimerCard({ o, at, projects }) {
   };
   if (o.running) return html`<div class="timer"><i class="live"></i><div class="grow" style="min-width:0"><div class="clock">${clock(s)}</div><div class="muted ellip">${o.running.projectName}${o.running.note ? ' · ' + o.running.note : ''}</div></div><${Btn} kind="primary" icon="square" onClick=${stopTimer}>Stop</${Btn}></div>`;
   if (!active.length) return html`<div class="row"><span class="grow muted">Create a project to start tracking time.</span><${Btn} kind="primary" icon="plus" onClick=${newProject}>New project</${Btn}></div>`;
-  return html`<div class="row wrap"><select class="inp grow" aria-label="Project" value=${pid || active[0].id} onChange=${(e) => setPid(Number(e.target.value))}>${active.map((p) => html`<option value=${p.id}>${p.name}</option>`)}</select>
+  return html`<div class="row wrap timer-form"><select class="inp grow" aria-label="Project" value=${pid || active[0].id} onChange=${(e) => setPid(Number(e.target.value))}>${active.map((p) => html`<option value=${p.id}>${p.name}</option>`)}</select>
     <input class="inp grow" aria-label="What you're doing" value=${note} placeholder="What you're doing" onInput=${(e) => setNote(e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && start()} /><${Btn} kind="primary" icon="play" onClick=${start}>Start</${Btn}></div>`;
 }
 
