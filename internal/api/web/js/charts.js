@@ -39,12 +39,13 @@ export function Columns({ data, series, format, tick, height = 200, onPick, labe
   const [at, setAt] = useState(-1);
   const W = 640, H = height, pl = 46, pb = 24, pt = 10, plot = W - pl - 6;
   const top = nice(Math.max(1, ...data.flatMap((d) => series.map((s) => d[s.key] || 0))));
-  const bw = plot / data.length, y = (v) => H - pb - (v / top) * (H - pb - pt);
+  const least = Math.min(0, ...data.flatMap((d) => series.map((s) => d[s.key] || 0))), low = least < 0 ? -nice(-least) : 0;
+  const bw = plot / data.length, y = (v) => H - pb - ((v - low) / (top - low)) * (H - pb - pt), y0 = y(0);
   const w = Math.min(22, Math.max(3, (bw - 8 - 2 * (series.length - 1)) / series.length)), group = w * series.length + 2 * (series.length - 1);
-  const col = (x, v, c, cls) => { const h = H - pb - y(v); if (h <= 0.4) return null; const r = Math.min(4, w / 2, h); return html`<path class=${cls} fill=${c} d=${`M${x},${H - pb}V${H - pb - h + r}q0,${-r} ${r},${-r}h${w - 2 * r}q${r},0 ${r},${r}V${H - pb}Z`} />`; };
+  const col = (x, v, c, cls) => { const h = Math.abs(y0 - y(v)), k = v < 0 ? -1 : 1; if (h <= 0.4) return null; const r = Math.min(4, w / 2, h); return html`<path class=${cls} fill=${c} d=${`M${x},${y0}V${y0 - k * (h - r)}q0,${-k * r} ${r},${-k * r}h${w - 2 * r}q${r},0 ${r},${k * r}V${y0}Z`} />`; };
   const d = data[at];
   return html`<div class="cols"><svg viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${label} onMouseLeave=${() => setAt(-1)}>
-      ${[0, 0.5, 1].map((f) => html`<g><line x1=${pl} x2=${W - 6} y1=${y(top * f)} y2=${y(top * f)} class="gl" /><text x=${pl - 7} y=${y(top * f) + 3.5} text-anchor="end">${tick(top * f)}</text></g>`)}
+      ${(low ? [low, 0, top].filter((v) => !v || Math.abs(y(v) - y0) > 14) : [0, top / 2, top]).map((v) => html`<g><line x1=${pl} x2=${W - 6} y1=${y(v)} y2=${y(v)} class="gl" /><text x=${pl - 7} y=${y(v) + 3.5} text-anchor="end">${v < 0 ? '−' : ''}${tick(v)}</text></g>`)}
       ${data.map((r, i) => { const x0 = pl + i * bw + (bw - group) / 2; return html`<g class=${(onPick ? 'click ' : '') + (at >= 0 && at !== i ? 'dim' : '')} onMouseEnter=${() => setAt(i)} onClick=${() => onPick && onPick(r)}>
         <rect x=${pl + i * bw} y="0" width=${bw} height=${H} fill="transparent" />${series.map((s, k) => col(x0 + k * (w + 2), r[s.key] || 0, s.color, ''))}
         <text x=${pl + i * bw + bw / 2} y=${H - 7} text-anchor="middle">${r.label}</text></g>`; })}

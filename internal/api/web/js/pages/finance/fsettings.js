@@ -145,9 +145,14 @@ export function FinSettings({ F }) {
     const rd = new FileReader(); rd.onload = () => u('logo', rd.result); rd.readAsDataURL(file);
   };
   const counter = async () => { const n = prompt('Next invoice sequence number (e.g. 101 to continue an existing series):'); if (n) { try { const r = await post('/api/finance/settings/counter', { next: Number(n) }); toast('Next invoice will be ' + r.next, 'ok'); F.refresh(); } catch (e) { toastError(e); } } };
+  const pro = async (on) => {
+    if (dirty) { u('proTools', on); toast('Save changes to apply'); return; }
+    try { setS(await put('/api/finance/settings', { ...s, proTools: on })); toast(on ? 'Pro tools are on. See the Pro tab.' : 'Pro tools are off', 'ok', 3000); F.refresh(); } catch (e) { toastError(e); }
+  };
   const pin = async (mode) => { if (await openModal(PinDialog, { F, mode })) F.refresh(); };
   return html`<div>
     <div class="row mb"><span class="grow small muted">Settings for Finance only. Changes apply after you save.</span><${Btn} kind="primary" icon="save" disabled=${!dirty} busy=${busy} onClick=${save}>Save changes</${Btn}></div>
+    <${Card} cls="mb"><div class="row"><div class="grow"><b>Pro tools</b><p class="small muted">Profit layers (CM1, CM2, CM3), ROI, a book check, loans and economics. Leave it off if you don't need them.</p></div><${Toggle} checked=${!!s.proTools} onChange=${pro} label="Pro tools" /></div></${Card}>
     <div class="grid g2">
       <${Card} title="Reporting currencies">
         <div class="grid g2">${['personal', 'business'].map((e) => html`<label class="fld">${e === 'personal' ? 'Personal' : 'Business'} reports in<select class="inp" value=${s.reportingCurrency[e]} onChange=${(ev) => u('reportingCurrency', { ...s.reportingCurrency, [e]: ev.target.value })}>${CURS.map((c) => html`<option value=${c}>${c} (${SYM[c]})</option>`)}</select></label>`)}</div>

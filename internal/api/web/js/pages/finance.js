@@ -8,6 +8,7 @@ import { Invoices, InvoiceEditor, InvoiceView } from './finance/invoices.js';
 import { Contacts, Accounts, Bills } from './finance/people.js';
 import { Planning } from './finance/planning.js';
 import { Reports } from './finance/reports.js';
+import { Pro } from './finance/pro.js';
 import { FinSettings, LockScreen } from './finance/fsettings.js';
 import { PaymentDialog, AccountEditor } from './finance/editors.js';
 
@@ -20,6 +21,7 @@ const TABS = [
   { id: 'accounts', label: 'Accounts', icon: 'wallet', C: Accounts, top: 'Accounts & people' },
   { id: 'contacts', label: 'Customers and vendors', icon: 'users', C: Contacts, in: 'accounts' },
   { id: 'reports', label: 'Reports', icon: 'chart-column', C: Reports },
+  { id: 'pro', label: 'Pro', icon: 'calculator', C: Pro, pro: true },
   { id: 'settings', label: 'Settings', icon: 'settings', C: FinSettings },
 ];
 
@@ -91,7 +93,8 @@ export function Finance({ ctx }) {
     history.replaceState(null, '', '#/finance/' + route.tab);
     setTimeout(() => F.actions[what]());
   }
-  const tab = TABS.find((t) => t.id === route.tab) || TABS[0];
+  const tabs = TABS.filter((t) => !t.pro || meta.settings.proTools);
+  const tab = tabs.find((t) => t.id === route.tab) || TABS[0];
   const pos = TABS.indexOf(tab);
   if (spot.current.pos !== pos) spot.current = { pos, dir: pos > spot.current.pos ? 'fwd' : 'back' };
   const pair = TABS.filter((t) => (t.in || t.id) === (tab.in || tab.id));
@@ -103,7 +106,7 @@ export function Finance({ ctx }) {
       <${Menu} kind="primary" icon="plus" label="More" items=${[{ icon: 'file-plus', label: 'New invoice', do: () => F.actions.invoice() }, { icon: 'hand-coins', label: 'Invoice payment', do: () => F.actions.payment() },
         { icon: 'arrow-left-right', label: 'Transfer', do: () => F.actions.transfer() }, { icon: 'landmark', label: 'Payoneer withdrawal', do: () => F.actions.withdrawal() }, { icon: 'users', label: 'P2P exchange', do: () => F.actions.p2p() }]} />
       ${meta.settings.pinSet && html`<${Btn} kind="ghost" icon="lock" title="Lock Finance" onClick=${lockNow} />`}`}>
-    <${Tabs} value=${tab.in || tab.id} onChange=${(id) => go(id)} tabs=${TABS.filter((t) => !t.in).map((t) => ({ id: t.id, label: t.top || t.label, icon: t.icon }))} />
+    <${Tabs} value=${tab.in || tab.id} onChange=${(id) => go(id)} tabs=${tabs.filter((t) => !t.in).map((t) => ({ id: t.id, label: t.top || t.label, icon: t.icon }))} />
     ${pair.length > 1 && html`<div class="mb"><${Seg} value=${tab.id} onChange=${(id) => go(id)} options=${pair} /></div>`}
     <div class=${'fin pg ' + spot.current.dir} key=${tab.id}><${tab.C} F=${F} /></div>
   </${Page}>`;

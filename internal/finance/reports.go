@@ -194,6 +194,10 @@ func (s *Service) GenerateReport(id string, p ReportParams) (*Report, error) {
 		return s.reportExposure(p), nil
 	case "budget":
 		return s.reportBudget(p), nil
+	case "contribution":
+		return s.reportContribution(p), nil
+	case "check":
+		return s.reportCheck(p), nil
 	}
 	return nil, userErr("unknown report")
 }

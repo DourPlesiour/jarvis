@@ -103,6 +103,10 @@ type Settings struct {
 	// Budgets
 	BudgetWarnPct int `json:"budgetWarnPct"`
 
+	// Pro tools (off unless you switch them on)
+	ProTools  bool              `json:"proTools"`
+	CostTypes map[string]string `json:"costTypes,omitempty"` // category id -> goods | variable | marketing | fixed
+
 	// Lock (hashes only; see lock.go)
 	PINHash      string `json:"pinHash,omitempty"`
 	PINSalt      string `json:"pinSalt,omitempty"`
@@ -168,6 +172,11 @@ func (s *Settings) normalize(d Settings) {
 	}
 	if s.LockIdleMin <= 0 || s.LockIdleMin > 240 {
 		s.LockIdleMin = d.LockIdleMin
+	}
+	for id, k := range s.CostTypes {
+		if !validCostType(k) {
+			delete(s.CostTypes, id)
+		}
 	}
 	if s.InvoiceAccentColor == "" {
 		s.InvoiceAccentColor = d.InvoiceAccentColor

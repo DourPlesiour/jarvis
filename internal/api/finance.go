@@ -491,6 +491,13 @@ func (s *Server) financeRoutes(mux *http.ServeMux) {
 	F("DELETE /api/finance/budgets/{id}", func(w http.ResponseWriter, r *http.Request) (any, error) { return nil, fin().DeleteBudget(id(r)) })
 
 	// ---- reports
+	F("GET /api/finance/pro", func(w http.ResponseWriter, r *http.Request) (any, error) {
+		p := reportParamsFrom(r)
+		return fin().Pro(p)
+	})
+	F("GET /api/finance/pro/check", func(w http.ResponseWriter, r *http.Request) (any, error) {
+		return fin().BookCheck(reportParamsFrom(r))
+	})
 	F("GET /api/finance/reports/{rid}", func(w http.ResponseWriter, r *http.Request) (any, error) {
 		return fin().GenerateReport(r.PathValue("rid"), reportParamsFrom(r))
 	})
