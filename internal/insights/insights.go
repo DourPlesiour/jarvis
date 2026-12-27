@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"sort"
 	"time"
+
+	"jarvis/internal/winx"
 )
 
 // Drive is the state of one fixed drive.
@@ -95,6 +97,9 @@ func plural(n int, one, many string) string {
 func Evaluate(in Input) Report {
 	r := Report{Actions: []Action{}}
 	add := func(rank int, a Action) {
+		if a.Area == "" || a.Area == "pc" {
+			a.Title, a.Detail = winx.Local(a.Title), winx.Local(a.Detail)
+		}
 		a.rank = rank
 		if a.Area == "" {
 			a.Area = "pc"

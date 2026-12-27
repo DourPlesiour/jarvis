@@ -18,6 +18,7 @@ var ErrCancelled = errors.New("cancelled")
 
 // SystemDirs are the Windows locations used by the Safety Guard.
 type SystemDirs struct {
+	Mac             bool   `json:"mac,omitempty"`
 	SystemDrive     string `json:"systemDrive"`
 	SystemRoot      string `json:"systemRoot"`
 	ProgramFiles    string `json:"programFiles"`

@@ -429,7 +429,7 @@ func (e *Executor) Undo(opID int64) (*UndoResult, error) {
 		return nil, fmt.Errorf("operation not found")
 	}
 	if !op.Undoable {
-		return nil, errors.New("this operation can't be undone (items sent to the Recycle Bin can be restored from the Recycle Bin)")
+		return nil, errors.New(winx.Local("this operation can't be undone (items sent to the Recycle Bin can be restored from the Recycle Bin)"))
 	}
 	if op.Status == store.OpUndone {
 		return nil, errors.New("this operation has already been undone")
@@ -494,7 +494,7 @@ func (e *Executor) Undo(opID int64) (*UndoResult, error) {
 				note(it, store.ItemUndone, "")
 			}
 		case KindRecycle:
-			note(it, store.ItemUndoSkipped, "Restore this item from the Windows Recycle Bin")
+			note(it, store.ItemUndoSkipped, winx.Local("Restore this item from the Windows Recycle Bin"))
 		}
 	}
 	// remove folders this operation created, if they are now empty (deepest first)

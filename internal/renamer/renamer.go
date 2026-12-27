@@ -19,6 +19,7 @@ import (
 
 	"jarvis/internal/fsops"
 	"jarvis/internal/safety"
+	"jarvis/internal/winx"
 )
 
 // Numbering options.
@@ -384,7 +385,7 @@ func (r *Renamer) BuildPreview(req Request) (*Preview, error) {
 		case newName == e.fi.Name():
 			it.Status, it.Note = "unchanged", "No change"
 		case v.Level == safety.Critical:
-			it.Status, it.Note = "blocked", "Protected Windows file: "+v.Reason
+			it.Status, it.Note = "blocked", winx.Local("Protected Windows file: ")+v.Reason
 		case fsops.NameProblem(newName) != "":
 			it.Status, it.Note = "invalid", fsops.NameProblem(newName)
 		default:

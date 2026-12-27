@@ -225,7 +225,7 @@ func (s *Service) Start(preferredIP string) (*StartInfo, error) {
 		}
 		if !found {
 			if len(ifs) == 0 {
-				return nil, errors.New("this PC isn't connected to a local network (Wi-Fi or Ethernet). Connect it to the same Wi-Fi as your phone and try again")
+				return nil, errors.New("this computer isn't connected to a local network (Wi-Fi or Ethernet). Connect it to the same Wi-Fi as your phone and try again")
 			}
 			ip = ifs[0].IP
 		}
@@ -444,7 +444,7 @@ func (s *Service) AddShares(paths []string) ([]Share, error) {
 		}
 		if s.Guard != nil {
 			if v := s.Guard.Classify(p); v.Level == safety.Critical {
-				return added, fmt.Errorf("%s is a protected Windows location and can't be shared", p)
+				return added, fmt.Errorf("%s is a protected system location and can't be shared", p)
 			}
 		}
 		sh := &Share{ID: randToken(9), Name: fi.Name(), Path: p, IsDir: fi.IsDir(), Size: fi.Size(), Status: "ready"}
@@ -540,7 +540,7 @@ func (s *Service) secure(next http.Handler) http.Handler {
 		ended := s.sess == nil || s.sess.State == StateEnded
 		s.mu.Unlock()
 		if ended && strings.HasPrefix(r.URL.Path, "/api/m/") && r.URL.Path != "/api/m/state" {
-			writeJSON(w, http.StatusGone, map[string]string{"error": "The session has ended. Generate a new QR code on your PC."})
+			writeJSON(w, http.StatusGone, map[string]string{"error": "The session has ended. Generate a new QR code on your computer."})
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -646,7 +646,7 @@ func (s *Service) handlePIN(w http.ResponseWriter, r *http.Request) {
 	sess := s.sess
 	if sess == nil || sess.State != StatePIN || !eq(cookie(r, "jv_pre"), sess.preSecret) {
 		s.mu.Unlock()
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "Pairing isn't open. Scan the QR code on your PC again."})
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "Pairing isn't open. Scan the QR code on your computer again."})
 		return
 	}
 	if !eq(strings.TrimSpace(body.PIN), sess.PIN) {
@@ -707,7 +707,7 @@ func (s *Service) auth(h func(http.ResponseWriter, *http.Request, *Session)) htt
 		}
 		s.mu.Unlock()
 		if !ok {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Not paired. Scan the QR code on your PC."})
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Not paired. Scan the QR code on your computer."})
 			return
 		}
 		h(w, r, sess)

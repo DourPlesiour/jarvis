@@ -2,10 +2,11 @@
 import { h, render, Fragment } from '../vendor/preact.js';
 import { useState, useEffect, useRef, useCallback, useMemo } from '../vendor/hooks.js';
 import htm from '../vendor/htm.js';
+import { os, isMac, localTag } from './words.js';
 import { useGlide, useCount, useFlip, growFrom, fly, setCalm, dragProps } from './motion.js';
 
-export const html = htm.bind(h);
-export { h, render, Fragment, useState, useEffect, useRef, useCallback, useMemo, useFlip, fly, setCalm, dragProps };
+export const html = localTag(htm.bind(h));
+export { os, isMac, h, render, Fragment, useState, useEffect, useRef, useCallback, useMemo, useFlip, fly, setCalm, dragProps };
 
 // ---------------------------------------------------------------- API
 let token = '';
@@ -116,7 +117,7 @@ export async function copyText(text) {
   const t = document.createElement('textarea');
   t.value = text; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select();
   const ok = document.execCommand('copy'); t.remove();
-  if (!ok) throw new Error("Windows didn't allow copying. Try again.");
+  if (!ok) throw new Error(os("Windows didn't allow copying. Try again."));
 }
 
 // ---------------------------------------------------------------- sounds
@@ -321,7 +322,7 @@ export function PathField({ value, onChange, placeholder = 'Choose a folder…',
         const r = await post('/api/dialog/folder', { title: title || 'Choose a folder', initial: value || '' });
         if (r.path) onChange(r.path);
       }
-    } catch (e) { if (e.status === 501) toast('Type the path — the Windows folder picker is only available on Windows.', 'warn'); else toastError(e); }
+    } catch (e) { if (e.status === 501) toast(os('Type the path — the Windows folder picker is only available on Windows.'), 'warn'); else toastError(e); }
   };
   return html`<div class="row grow"><input class="inp grow mono" value=${value || ''} placeholder=${placeholder} disabled=${disabled} onChange=${(e) => onChange(e.target.value.trim())} spellcheck="false" />
     <${Btn} icon="folder-open" onClick=${browse} disabled=${disabled}>Browse</${Btn}></div>`;

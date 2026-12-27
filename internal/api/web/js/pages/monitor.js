@@ -1,5 +1,5 @@
 // Live Monitor: what uses the processor and memory right now.
-import { html, useState, useEffect, useRef, Page, Card, Btn, Icon, Table, ErrorBox, Loading, confirmBox, get, post, bytes, pct, num, uptime, toast, toastError, reveal } from '../core.js';
+import { html, isMac, useState, useEffect, useRef, Page, Card, Btn, Icon, Table, ErrorBox, Loading, confirmBox, get, post, bytes, pct, num, uptime, toast, toastError, reveal } from '../core.js';
 
 function Graph({ points, color }) {
   const n = 60, w = 300, h = 64;
@@ -45,7 +45,7 @@ export function Monitor({ ctx }) {
       <${Card} cls="stat"><span class="k">Processor</span><span class="v">${d.warming ? '…' : pct(d.cpu)}</span><span class="s">${s.cpuCount} threads</span><${Graph} points=${hist.current.cpu} color="var(--accent)" /></${Card}>
       <${Card} cls="stat"><span class="k">Memory</span><span class="v">${pct(s.memLoad)}</span><span class="s">${bytes(s.memTotal - s.memAvail)} of ${bytes(s.memTotal)}</span><${Graph} points=${hist.current.mem} color="var(--l4)" /></${Card}>
       <${Card} cls="stat"><span class="k">Running</span><span class="v">${num(d.programs.length)} programs</span><span class="s">${num(d.total)} processes · on for ${uptime(s.uptimeSec || 0)}</span>
-        <p class="small muted mt">Starting too much with Windows? <a onClick=${() => ctx.nav('startup')}>Review startup programs</a></p></${Card}>
+        ${!isMac && html`<p class="small muted mt">Starting too much with Windows? <a onClick=${() => ctx.nav('startup')}>Review startup programs</a></p>`}</${Card}>
     </div>
     <div class="mt"><${Table} rows=${rows} rowKey=${(p) => p.path || p.name} limit=${60} cols=${[
       { key: 'name', label: 'Program', render: (p) => html`<b>${p.name}</b>${p.count > 1 ? html` <span class="faint">× ${p.count}</span>` : ''}`, title: (p) => p.path },

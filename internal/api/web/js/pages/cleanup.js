@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useMemo, Page, Card, Btn, Icon, Banner, Empty, Table, Tabs, Toggle, PathField, Progress, LevelPill, StatusPill, Bar, confirmBox, useJob, useLoad, get, post, bytes, num, ago, when, day, toast, toastError, safetyAck, reveal, undoOperation, pickFolder, dirname } from '../core.js';
+import { html, os, useState, useEffect, useMemo, Page, Card, Btn, Icon, Banner, Empty, Table, Tabs, Toggle, PathField, Progress, LevelPill, StatusPill, Bar, confirmBox, useJob, useLoad, get, post, bytes, num, ago, when, day, toast, toastError, safetyAck, reveal, undoOperation, pickFolder, dirname } from '../core.js';
 
 const CATS = [
   { id: 'temp', label: 'Temporary files', icon: 'clock', desc: 'Your temp folder items unused for a day or more', on: true },
@@ -10,13 +10,13 @@ const CATS = [
   { id: 'old', label: 'Old files', icon: 'calendar-clock', desc: 'Untouched for a long time in Downloads and Desktop — review only', on: false },
   { id: 'empty', label: 'Empty folders', icon: 'folder', desc: 'Folders with nothing in them', on: true },
   { id: 'leftovers', label: 'Software leftovers', icon: 'package', desc: 'Program-data folders no installed app claims (inferred)', on: false },
-  { id: 'recyclebin', label: 'Recycle Bin', icon: 'trash-2', desc: 'Space used by the Windows Recycle Bin', on: true },
+  { id: 'recyclebin', label: os('Recycle Bin'), icon: 'trash-2', desc: os('Space used by the Windows Recycle Bin'), on: true },
 ];
 
 const JUNK_RULES = [
   ['check', 'Reported and ticked', 'Thumbs.db thumbnail caches · .DS_Store and ._ files from a Mac (only when the real file is next to it) · Office lock files ~$… older than a day · downloads never finished (7+ days) · .tmp files untouched for 30+ days · crash dumps · Adobe media cache folders, verified to contain only Adobe cache files'],
   ['eye', 'Listed for you to review (not ticked)', 'Premiere / After Effects preview renders · DaVinci Resolve CacheClip · Check Disk fragments (FOUND.000)'],
-  ['shield', 'Never opened', 'Windows, Program Files, games (Steam, Epic, Xbox…), installed apps, AppData, $Recycle.Bin, System Volume Information, .git / node_modules, links and junctions, anything excluded or protected in Settings › Safety'],
+  ['shield', 'Never opened', os('Windows, Program Files, games (Steam, Epic, Xbox…), installed apps, AppData, $Recycle.Bin, System Volume Information, .git / node_modules, links and junctions, anything excluded or protected in Settings › Safety')],
   ['ban', 'Never touched', 'Your documents, photos, videos, projects, archives — any file that doesn\'t match a rule above, whatever its size or age. A folder named like a cache that contains your own files is skipped.'],
 ];
 
@@ -28,7 +28,7 @@ function DrivePicker({ drives, sel, setSel }) {
       const used = d.total ? Math.round(((d.total - d.free) / d.total) * 100) : 0;
       return html`<label class=${'drive' + (sel.has(d.root) ? ' on' : '')}><input type="checkbox" checked=${sel.has(d.root)} onChange=${() => flip(d.root)} />
         <${Icon} n=${d.type === 'removable' ? 'usb' : 'hard-drive'} cls="sm faint" />
-        <span class="dl"><b>${d.root.replace(/\\$/, '')} ${d.label || (d.system ? 'Windows' : 'Local disk')}</b>
+        <span class="dl"><b>${d.root.replace(/\\$/, '')} ${d.label || (d.system ? os('Windows') : 'Local disk')}</b>
           <${Bar} value=${used} kind=${used > 90 ? 'bad' : used > 75 ? 'warn' : ''} />
           <span>${bytes(d.free)} free of ${bytes(d.total)}${d.system ? ' · your folders only' : d.type === 'removable' ? ' · USB: use quarantine' : ''}</span></span></label>`;
     })}</div>`}
@@ -74,8 +74,8 @@ export function Cleanup({ ctx }) {
     const l2 = all.some((f) => f.level === 2), l4 = all.some((f) => f.level === 4);
     const ack = await safetyAck(l2, l4, all.some((f) => f.category === 'drivejunk') ? 'Your selection (known junk found on drives Jarvis doesn\'t manage)' : 'Your selection');
     if (!ack) return;
-    const dest = action === 'recycle' ? 'the Windows Recycle Bin' : 'Jarvis quarantine (restorable from History)';
-    const ok = await confirmBox({ title: `Clean up ${num(all.length)} item(s)?`, confirmText: action === 'recycle' ? 'Move to Recycle Bin' : 'Move to quarantine',
+    const dest = action === 'recycle' ? os('the Windows Recycle Bin') : 'Jarvis quarantine (restorable from History)';
+    const ok = await confirmBox({ title: `Clean up ${num(all.length)} item(s)?`, confirmText: action === 'recycle' ? os('Move to Recycle Bin') : 'Move to quarantine',
       body: html`<p>${bytes(total)} will be moved to ${dest}. Nothing is permanently deleted.</p>
         ${all.some((f) => f.category === 'cache' || (f.category === 'drivejunk' && f.isDir)) && html`<p class="muted">Close the apps whose caches you're clearing (browsers, Premiere Pro…) first — files in use are skipped.</p>`}` });
     if (!ok) return;
@@ -110,7 +110,7 @@ export function Cleanup({ ctx }) {
     </div>
     <div class="mt"><${Progress} job=${busy ? job : null} onCancel=${cancel} /></div>
     ${last && html`<${Banner} kind=${last.failed ? 'warn' : 'ok'} title=${last.title} actions=${last.undoable && html`<${Btn} icon="undo-2" onClick=${() => undoOperation(last, () => setLast(null))}>Undo</${Btn}>`}>
-      ${last.succeeded} done${last.skipped ? `, ${last.skipped} skipped (in use or protected)` : ''}${last.failed ? `, ${last.failed} failed` : ''}. ${action === 'recycle' ? 'Recycled items can be restored from the Windows Recycle Bin.' : 'Quarantined items can be restored with Undo.'}
+      ${last.succeeded} done${last.skipped ? `, ${last.skipped} skipped (in use or protected)` : ''}${last.failed ? `, ${last.failed} failed` : ''}. ${action === 'recycle' ? os('Recycled items can be restored from the Windows Recycle Bin.') : 'Quarantined items can be restored with Undo.'}
       ${last.otherDrives && html`<br /><b>Space on D:, E: … is freed when you empty that drive's Recycle Bin</b> (see the Recycle Bin card below).`}</${Banner}>`}
     ${res && html`
       ${(res.warnings || []).length > 0 && html`<${Banner} kind="warn" title="Some locations were skipped">${res.warnings.join(' · ')}</${Banner}>`}
@@ -146,10 +146,10 @@ function RecycleBinCard({ rb }) {
   const info = data || rb;
   const empty = async (d) => {
     const what = d ? `${num(d.items)} item(s), ${bytes(d.bytes)} on ${d.root.replace(/\\$/, '')}` : info ? `${num(info.items)} item(s), ${bytes(info.bytes)}` : 'All items';
-    const ok = await confirmBox({ title: d ? `Empty the Recycle Bin on ${d.root.replace(/\\$/, '')}?` : 'Empty the Recycle Bin?', danger: true, confirmText: 'Empty permanently', typed: 'EMPTY',
+    const ok = await confirmBox({ title: d ? os`Empty the Recycle Bin on ${d.root.replace(/\\$/, '')}?` : os('Empty the Recycle Bin?'), danger: true, confirmText: 'Empty permanently', typed: 'EMPTY',
       body: html`<p>${what} will be <b>permanently deleted</b>${d ? '' : ' from every drive'}. This can't be undone by Jarvis or Windows.</p>` });
     if (!ok) return;
-    try { await post('/api/cleanup/recyclebin/empty', { confirm: true, root: d ? d.root : '' }); toast('Recycle Bin emptied.', 'ok'); reload(); } catch (e) { toastError(e); }
+    try { await post('/api/cleanup/recyclebin/empty', { confirm: true, root: d ? d.root : '' }); toast(os('Recycle Bin emptied.'), 'ok'); reload(); } catch (e) { toastError(e); }
   };
   const drives = (info && info.drives) || [];
   return html`<${Card} title="Recycle Bin" sub="each drive has its own">
@@ -157,7 +157,7 @@ function RecycleBinCard({ rb }) {
       <${Btn} kind="danger" icon="trash-2" disabled=${!info.items} onClick=${() => empty(null)}>Empty all…</${Btn}></div>
       ${drives.length > 1 && html`<ul class="list mt-s">${drives.map((d) => html`<li><${Icon} n="hard-drive" cls="sm faint" /><span class="grow small"><b>${d.root.replace(/\\$/, '')}</b> ${d.label}</span>
         <span class="small muted">${num(d.items)} item(s)</span><b class="small">${bytes(d.bytes)}</b>
-        <${Btn} size="sm" kind="ghost" icon="trash-2" title=${'Empty the Recycle Bin on ' + d.root} disabled=${!d.items} onClick=${() => empty(d)} /></li>`)}</ul>`}`
+        <${Btn} size="sm" kind="ghost" icon="trash-2" title=${os('Empty the Recycle Bin on ') + d.root} disabled=${!d.items} onClick=${() => empty(d)} /></li>`)}</ul>`}`
       : html`<p class="muted">Recycle Bin information is only available on Windows.</p>`}
   </${Card}>`;
 }

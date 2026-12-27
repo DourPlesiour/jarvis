@@ -1,5 +1,5 @@
 'use strict';
-// Jarvis Wireless Transfer — phone web app. Runs only on the PC's local HTTPS
+// Jarvis Wireless Transfer — phone web app. Runs only on the computer's local HTTPS
 // server; nothing is sent to the internet.
 
 const $ = (id) => document.getElementById(id);
@@ -94,7 +94,7 @@ async function poll() {
     state.maxFileBytes = s.maxFileBytes || state.maxFileBytes;
     state.wavBits = s.wavBits || 24;
     state.expiresAt = s.expiresAt ? new Date(s.expiresAt) : null;
-    $('conn').textContent = 'Connected securely to your PC';
+    $('conn').textContent = 'Connected securely to your computer';
     if ($('s-main').classList.contains('hidden')) {
       show('s-main');
       initRecorderUI();
@@ -124,7 +124,7 @@ $('pin-form').addEventListener('submit', async (e) => {
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { msg.textContent = d.error || 'That PIN didn\'t work.'; msg.className = 'msg err'; $('pin').value = ''; if (r.status === 403) poll(); return; }
     msg.textContent = ''; poll();
-  } catch (_) { msg.textContent = 'Couldn\'t reach your PC. Check you\'re on the same Wi-Fi.'; msg.className = 'msg err'; }
+  } catch (_) { msg.textContent = 'Couldn\'t reach your computer. Check you\'re on the same Wi-Fi.'; msg.className = 'msg err'; }
 });
 
 $('btn-disconnect').addEventListener('click', async () => {
@@ -152,7 +152,7 @@ function addToQueue(files, kind, extra = {}) {
   const list = Array.from(files || []);
   if (!list.length) return;
   for (const f of list) {
-    if (f.size > state.maxFileBytes) { toast(f.name + ' is larger than the limit set on your PC.'); continue; }
+    if (f.size > state.maxFileBytes) { toast(f.name + ' is larger than the limit set on your computer.'); continue; }
     const item = { file: f, name: f.name, relPath: f.webkitRelativePath || f.name, kind, label: extra.label || '', durationMs: extra.durationMs || 0,
       sampleRate: extra.sampleRate || 0, sent: 0, status: 'queued', li: null, bar: null, note: null };
     queue.push(item);
@@ -197,7 +197,7 @@ async function waitForApproval(batchId, statusEl) {
     const r = await api('GET', '/api/m/batch/' + batchId);
     if (r.status === 'accepted') return true;
     if (r.status === 'rejected') return false;
-    statusEl.textContent = 'Waiting for you to accept on your PC…';
+    statusEl.textContent = 'Waiting for you to accept on your computer…';
     await new Promise((res) => setTimeout(res, 1500));
   }
 }
@@ -213,7 +213,7 @@ async function runQueue() {
       const pending = queue.filter((q) => q.status === 'queued');
       if (!pending.length) break;
       status.className = 'msg';
-      status.textContent = 'Asking your PC…';
+      status.textContent = 'Asking your computer…';
       let batch;
       try {
         batch = await api('POST', '/api/m/batch', { files: pending.map((q) => ({ name: q.name, relPath: q.relPath, size: q.file.size, lastModified: q.file.lastModified || 0, kind: q.kind, label: q.label, durationMs: Math.round(q.durationMs), sampleRate: q.sampleRate })) });
@@ -222,11 +222,11 @@ async function runQueue() {
         pending.forEach((q) => { q.status = 'failed'; updateItem(q, e.message); });
         break;
       }
-      pending.forEach((q) => { q.status = 'approval'; updateItem(q, 'Waiting for approval on your PC'); });
+      pending.forEach((q) => { q.status = 'approval'; updateItem(q, 'Waiting for approval on your computer'); });
       const ok = batch.status === 'accepted' || await waitForApproval(batch.id, status);
       if (!ok) {
-        status.textContent = 'The PC declined this transfer.'; status.className = 'msg err';
-        pending.forEach((q) => { q.status = 'failed'; updateItem(q, 'Declined on the PC'); });
+        status.textContent = 'The computer declined this transfer.'; status.className = 'msg err';
+        pending.forEach((q) => { q.status = 'failed'; updateItem(q, 'Declined on the computer'); });
         continue;
       }
       status.textContent = 'Sending…';
@@ -234,7 +234,7 @@ async function runQueue() {
         await sendOne(pending[i], batch.id, i);
       }
       const failed = pending.filter((q) => q.status === 'failed').length;
-      status.textContent = failed ? failed + ' file(s) failed — tap them to retry by choosing them again.' : 'All files arrived safely on your PC.';
+      status.textContent = failed ? failed + ' file(s) failed — tap them to retry by choosing them again.' : 'All files arrived safely on your computer.';
       status.className = failed ? 'msg err' : 'msg ok';
     }
   } finally {
@@ -251,7 +251,7 @@ async function sendOne(it, batchId, index) {
     try {
       await uploadFile(it, batchId, index);
       it.status = 'done';
-      updateItem(it, 'Saved on PC as “' + it.savedAs + '” · verified');
+      updateItem(it, 'Saved on computer as “' + it.savedAs + '” · verified');
       return;
     } catch (e) {
       attempt++;
@@ -323,7 +323,7 @@ async function uploadFile(it, batchId, index) {
     }
   };
   await Promise.all([worker(), worker(), worker()]);
-  it.note.textContent = 'Verifying on PC…';
+  it.note.textContent = 'Verifying on computer…';
   const manifest = await sha256Hex(new TextEncoder().encode(hashes.join('')));
   const done = await api('POST', '/api/m/upload/' + init.uploadId + '/complete', { manifest });
   it.savedAs = done.name;
@@ -379,7 +379,7 @@ async function download(s, btn, bar, fill, note) {
   // (resumable). Smaller files are fetched here so progress is visible.
   if (s.size > 300 * 1024 * 1024 || s.isDir) {
     const a = el('a'); a.href = url; a.download = s.name; document.body.append(a); a.click(); a.remove();
-    note.textContent = 'Download started — check your notifications. If it fails, install the Jarvis certificate (see the PC) and try again.';
+    note.textContent = 'Download started — check your notifications. If it fails, install the Jarvis certificate (see the computer) and try again.';
     return;
   }
   btn.disabled = true; bar.classList.remove('hidden'); state.busy = true; keepAwake(true);
@@ -421,7 +421,7 @@ async function loadHistory() {
     const li = el('li');
     const top = el('div', 'li-top');
     top.append(el('span', 'li-name', h.name), el('span', 'muted small', fmtBytes(h.size)));
-    li.append(top, el('div', 'muted small', (h.direction === 'to_pc' ? 'Phone → PC' : 'PC → phone') + ' · ' + (h.kind === 'recording' ? 'voice recording · ' : '') + h.status));
+    li.append(top, el('div', 'muted small', (h.direction === 'to_pc' ? 'Phone → computer' : 'Computer → phone') + ' · ' + (h.kind === 'recording' ? 'voice recording · ' : '') + h.status));
     ul.append(li);
   }
 }
@@ -433,7 +433,7 @@ const rec = { active: false, paused: false, mode: 'wav', bits: 24, stream: null,
   elapsed: 0, lastTick: 0, raf: 0, blob: null, ext: '.wav', mime: 'audio/wav', sent: false, clipAt: 0, flushResolve: null };
 
 function micSupport() {
-  if (!window.isSecureContext) return 'Recording needs a secure connection. Install the Jarvis certificate on this phone (instructions on your PC), or use your phone\'s recorder below.';
+  if (!window.isSecureContext) return 'Recording needs a secure connection. Install the Jarvis certificate on this phone (instructions on your computer), or use your phone\'s recorder below.';
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return 'This browser can\'t record audio. Use your phone\'s recorder below.';
   return '';
 }
@@ -614,7 +614,7 @@ function showReview() {
   $('rec-audio').src = url;
   const name = 'Voice-over ' + new Date().toISOString().slice(0, 19).replace('T', ' ').replace(/:/g, '-') + rec.ext;
   $('rec-save').href = url; $('rec-save').download = name;
-  const fmt = rec.mode === 'wav' ? 'WAV ' + rec.bits + '-bit, ' + (rec.sampleRate / 1000) + ' kHz mono' : rec.mime.split(';')[0].replace('audio/', '').toUpperCase() + ' (compressed — Jarvis can convert it to WAV on your PC)';
+  const fmt = rec.mode === 'wav' ? 'WAV ' + rec.bits + '-bit, ' + (rec.sampleRate / 1000) + ' kHz mono' : rec.mime.split(';')[0].replace('audio/', '').toUpperCase() + ' (compressed — Jarvis can convert it to WAV on your computer)';
   $('rec-info').textContent = fmtTime(rec.elapsed) + ' · ' + fmtBytes(rec.blob.size) + ' · ' + fmt;
   sizeCanvas($('rec-full'));
   drawFull();
@@ -686,7 +686,7 @@ $('rec-send').addEventListener('click', () => {
   const file = new File([rec.blob], 'recording' + rec.ext, { type: rec.mime, lastModified: Date.now() });
   addToQueue([file], 'recording', { label: $('rec-label').value.trim(), durationMs: rec.elapsed, sampleRate: rec.sampleRate });
   rec.sent = true;
-  $('rec-msg').textContent = 'Sending to your PC — see progress on the Send tab.';
+  $('rec-msg').textContent = 'Sending to your computer — see progress on the Send tab.';
   $('rec-msg').className = 'msg ok';
   switchTab('send');
 });

@@ -1,4 +1,4 @@
-import { html, useState, Page, Card, Btn, Icon, Empty, Table, Modal, openModal, StatusPill, useLoad, get, bytes, num, when, ago, undoOperation, reveal } from '../core.js';
+import { html, os, useState, Page, Card, Btn, Icon, Empty, Table, Modal, openModal, StatusPill, useLoad, get, bytes, num, when, ago, undoOperation, reveal } from '../core.js';
 
 const KINDS = { '': 'All', organize: 'Organise', rename: 'Rename', cleanup: 'Cleanup', restore: 'Restore', undo: 'Undo' };
 
@@ -12,7 +12,7 @@ function Details({ id, close }) {
         { key: 'seq', label: '#', cls: 'num', render: (i) => i.seq + 1 },
         { key: 'action', label: 'Action' },
         { key: 'src', label: 'From', cls: 'path' },
-        { key: 'dst', label: 'To', cls: 'path', render: (i) => i.dst || (i.action === 'recycle' ? 'Recycle Bin' : '—') },
+        { key: 'dst', label: 'To', cls: 'path', render: (i) => i.dst || (i.action === 'recycle' ? os('Recycle Bin') : '—') },
         { key: 'status', label: 'Status', render: (i) => html`<${StatusPill} status=${i.status.replace('_', ' ')} />` },
         { key: 'error', label: 'Note', render: (i) => html`<span class="small muted">${i.error}</span>` },
         { label: '', cls: 'acts', render: (i) => (i.dst || i.src) && html`<${Btn} size="sm" kind="ghost" icon="folder-open" onClick=${() => reveal(i.status === 'done' ? (i.dst || i.src) : i.src)} />` },

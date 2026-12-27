@@ -142,10 +142,10 @@ func (inv *Inventory) Scan(ctx context.Context, includeStore bool) (*ScanResult,
 				if !res.Baseline {
 					res.Added++
 					ev := Event{AppID: id, AppName: e.Name, Event: "installed", DetectedAt: now, Confidence: "confirmed", NewValue: e.Version, Source: "Installed apps list",
-						Evidence: fmt.Sprintf("New entry in Windows' installed-apps list since the previous scan (%s).", short(prevSnap))}
+						Evidence: fmt.Sprintf("New in the list of installed apps since the previous scan (%s).", short(prevSnap))}
 					if e.InstallDate != "" {
 						ev.OccurredAt = e.InstallDate
-						ev.Evidence += " Windows records the install date as " + e.InstallDate + "."
+						ev.Evidence += " " + winx.Local("Windows") + " records the install date as " + e.InstallDate + "."
 					} else {
 						ev.Evidence += " Exact install time unknown."
 					}
@@ -184,7 +184,7 @@ func (inv *Inventory) Scan(ctx context.Context, includeStore bool) (*ScanResult,
 			res.Removed++
 			tx.Exec(`UPDATE apps SET status='removed', removed_detected_at=? WHERE id=?`, now, a.ID)
 			ev := Event{AppID: a.ID, AppName: a.Name, Event: "uninstalled", DetectedAt: now, Confidence: "confirmed", OldValue: a.Version, Source: "Installed apps list",
-				Evidence: fmt.Sprintf("Its entry disappeared from Windows' installed-apps list between %s and %s.", short(a.LastSeen), short(now))}
+				Evidence: fmt.Sprintf("It disappeared from the list of installed apps between %s and %s.", short(a.LastSeen), short(now))}
 			if a.InstallLocation != "" {
 				if _, err := os.Stat(a.InstallLocation); err == nil {
 					ev.Evidence += " Its folder still exists at " + a.InstallLocation + " (possible leftovers)."
@@ -411,6 +411,9 @@ func (inv *Inventory) FindLeftovers(ctx context.Context, sys winx.SystemDirs, pr
 	for _, a := range apps {
 		toks = append(toks, tok{name: norm(a.Name), pub: norm(a.Publisher), loc: safety.Norm(a.InstallLocation), removed: a.Status == "removed", app: a.Name})
 	}
+	if sys.Mac { // folder names in Library rarely match app names: too many wrong guesses
+		return []Leftover{}, nil
+	}
 	parents := []string{sys.ProgramFiles, sys.ProgramFilesX86, sys.ProgramData, sys.AppData, sys.LocalAppData}
 	if sys.LocalAppData != "" {
 		parents = append(parents, filepath.Join(sys.LocalAppData, "Programs"))
@@ -534,6 +537,9 @@ func (inv *Inventory) Uninstall(id int64) error {
 	}
 	if a.Source == "Microsoft Store" {
 		return winx.OpenSettingsPage("ms-settings:appsfeatures")
+	}
+	if a.Source == "Applications" { // Mac: you move the app to the Trash yourself
+		return winx.RevealInExplorer(a.InstallLocation)
 	}
 	if a.UninstallString == "" {
 		return fmt.Errorf("%s doesn't register an uninstaller; use Windows Settings > Apps > Installed apps", a.Name)

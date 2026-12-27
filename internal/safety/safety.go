@@ -37,7 +37,7 @@ const (
 func (l Level) Name() string {
 	switch l {
 	case Critical:
-		return "Critical Windows file"
+		return winx.Local("Critical Windows file")
 	case Program:
 		return "Installed program"
 	case Personal:
@@ -181,6 +181,56 @@ func (g *Guard) Update(env Env) {
 		rules = append(rules, prefixRule{root: n, level: l, reason: reason, app: app, tag: tag, exact: exact})
 	}
 	s := env.Sys
+	if s.Mac {
+		macRules(env, add)
+	} else {
+		windowsRules(env, add)
+	}
+	// ---- custom rules (user-defined protections are always at least as strict)
+	for _, r := range env.CustomRules {
+		if r.Level >= Critical && r.Level <= Unknown {
+			add(r.Path, r.Level, "Protected by your rule: "+r.Note, "", "custom", false)
+		}
+	}
+
+	var ex []string
+	for _, e := range env.Exclusions {
+		if n := Norm(e); n != "" {
+			ex = append(ex, n)
+		}
+	}
+	g.mu.Lock()
+	g.env, g.rules, g.exclusions = env, rules, ex
+	g.mu.Unlock()
+}
+
+// addRule adds one built-in rule.
+type addRule func(p string, l Level, reason, app, tag string, exact bool)
+
+// appRules protects the folders of installed applications.
+func appRules(env Env, broad []string, add addRule) {
+	for _, a := range env.AppDirs {
+		// Ignore bogus install locations (drive roots, Program Files itself, or a
+		// folder that contains personal folders) so they can't mislabel user data.
+		n := Norm(a.Path)
+		if n == "" || isDriveRoot(n) {
+			continue
+		}
+		tooBroad := false
+		for _, b := range broad {
+			if bn := Norm(b); bn != "" && under(bn, n) {
+				tooBroad = true
+				break
+			}
+		}
+		if !tooBroad {
+			add(a.Path, Program, "Installed application folder", a.Name, "", false)
+		}
+	}
+}
+
+func windowsRules(env Env, add addRule) {
+	s := env.Sys
 	sysDrive := Norm(s.SystemDrive)
 	if sysDrive != "" && !strings.HasSuffix(sysDrive, "/") {
 		sysDrive += "/"
@@ -230,24 +280,7 @@ func (g *Guard) Update(env Env) {
 	// ---- Level 2: installed programs and application data
 	broad := []string{s.UserProfile, s.UsersRoot, s.ProgramFiles, s.ProgramFilesX86, s.ProgramData, s.AppData, s.LocalAppData,
 		env.Known.Documents, env.Known.Downloads, env.Known.Desktop, env.Known.Music, env.Known.Pictures, env.Known.Videos, s.OneDrive}
-	for _, a := range env.AppDirs {
-		// Ignore bogus install locations (drive roots, Program Files itself, or a
-		// folder that contains personal folders) so they can't mislabel user data.
-		n := Norm(a.Path)
-		if n == "" || isDriveRoot(n) {
-			continue
-		}
-		tooBroad := false
-		for _, b := range broad {
-			if bn := Norm(b); bn != "" && under(bn, n) {
-				tooBroad = true
-				break
-			}
-		}
-		if !tooBroad {
-			add(a.Path, Program, "Installed application folder", a.Name, "", false)
-		}
-	}
+	appRules(env, broad, add)
 	for _, p := range env.PluginDirs {
 		add(p, Program, "Creative application plug-in folder", "", "plugin", false)
 	}
@@ -275,23 +308,6 @@ func (g *Guard) Update(env Env) {
 		add(p, Personal, "Folder you marked as personal", "", "", false)
 	}
 	add(s.UserProfile, Personal, "Your user folder", "", "", false)
-
-	// ---- custom rules (user-defined protections are always at least as strict)
-	for _, r := range env.CustomRules {
-		if r.Level >= Critical && r.Level <= Unknown {
-			add(r.Path, r.Level, "Protected by your rule: "+r.Note, "", "custom", false)
-		}
-	}
-
-	var ex []string
-	for _, e := range env.Exclusions {
-		if n := Norm(e); n != "" {
-			ex = append(ex, n)
-		}
-	}
-	g.mu.Lock()
-	g.env, g.rules, g.exclusions = env, rules, ex
-	g.mu.Unlock()
 }
 
 // classifyNorm applies the rule table to a normalised path. Exact rules win
@@ -318,6 +334,9 @@ func (g *Guard) classifyNorm(n string) Verdict {
 		return v
 	}
 	segs := strings.Split(n, "/")
+	if v, ok := g.macPath(n, segs); ok {
+		return g.stricter(n, v)
+	}
 	for _, s := range segs {
 		if s == "system volume information" || s == "$recycle.bin" {
 			v.Level, v.Reason, v.App = Critical, "Windows system-managed folder", "Windows"
@@ -531,7 +550,7 @@ func (g *Guard) Check(action, p string, m Mode) Decision {
 	}
 	switch v.Level {
 	case Critical:
-		d.Message = fmt.Sprintf("Blocked by Windows Safety Guard (Level 1): %s. Jarvis never changes critical Windows files, and this cannot be overridden.", v.Reason)
+		d.Message = fmt.Sprintf(winx.Local("Blocked by Windows Safety Guard (Level 1): %s. Jarvis never changes critical Windows files, and this cannot be overridden."), v.Reason)
 		return d
 	case Program:
 		if m.Automatic {

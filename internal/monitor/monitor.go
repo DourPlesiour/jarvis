@@ -55,11 +55,14 @@ var systemNames = map[string]bool{"system": true, "registry": true, "memory comp
 
 // protected says why a program can't be ended from Jarvis ("" = it can).
 func (m *Monitor) protected(name, path string) string {
+	if winx.SystemProgram(name, path) {
+		return "Part of macOS"
+	}
 	if systemNames[strings.ToLower(name)] {
 		return "Part of Windows"
 	}
 	if path == "" {
-		return "Windows doesn't let Jarvis see this program"
+		return winx.Local("Windows doesn't let Jarvis see this program")
 	}
 	low := strings.ToLower(filepath.Clean(path))
 	if m.WindowsDir != "" && strings.HasPrefix(low, strings.ToLower(filepath.Clean(m.WindowsDir))+string(filepath.Separator)) {

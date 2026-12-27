@@ -1,5 +1,5 @@
 // Eye breaks and small reminders.
-import { html, useState, useEffect, useRef, Page, Card, Btn, Icon, Toggle, Seg, Loading, Banner, get, post, put, toastError } from '../core.js';
+import { html, isMac, useState, useEffect, useRef, Page, Card, Btn, Icon, Toggle, Seg, Loading, Banner, get, post, put, toastError } from '../core.js';
 import { Columns, Legend } from '../charts.js';
 
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
@@ -45,10 +45,10 @@ export function Breaks() {
       <${Card} cls="span2" title="Eye break" right=${html`<${Toggle} checked=${b.enabled} onChange=${(v) => u('enabled', v)} />`}><div class="col gap">
         <label class="fld">Every (minutes)</label>${pick('everyMin', [20, 30, 45, 60], (v) => v)}
         <label class="fld">For (seconds)</label>${pick('seconds', [20, 30, 60, 120], (v) => (v < 60 ? v + ' sec' : v / 60 + ' min'))}
-        <label class="fld">What happens</label><${Seg} value=${b.style} onChange=${(v) => u('style', v)} options=${[{ id: 'screen', label: 'Cover the screen' }, { id: 'lock', label: 'Lock Windows' }, { id: 'notify', label: 'Only remind me' }]} />
-        <p class="muted small">${b.style === 'lock' ? 'Windows locks like Win + L. It can’t unlock itself, so you sign in again each time.' : b.style === 'notify' ? 'A message and a sound. The screen stays as it is.' : `Every monitor is covered for ${secs(b.seconds)}, then your screen comes back by itself.`}</p>
+        <label class="fld">What happens</label><${Seg} value=${b.style} onChange=${(v) => u('style', v)} options=${[{ id: 'screen', label: isMac ? 'Show in Jarvis' : 'Cover the screen' }, { id: 'lock', label: isMac ? 'Display off' : 'Lock Windows' }, { id: 'notify', label: 'Only remind me' }]} />
+        <p class="muted small">${b.style === 'lock' ? (isMac ? 'The display turns off. Move the mouse to turn it on again; you may have to sign in.' : 'Windows locks like Win + L. It can’t unlock itself, so you sign in again each time.') : b.style === 'notify' ? 'A message and a sound. The screen stays as it is.' : isMac ? 'You get a message, and the Jarvis window shows the break.' : `Every monitor is covered for ${secs(b.seconds)}, then your screen comes back by itself.`}</p>
         <${Toggle} label="Let me skip a break with Esc" checked=${b.allowSkip} disabled=${b.style !== 'screen'} onChange=${(v) => u('allowSkip', v)} />
-        <${Toggle} label="Wait while the camera or microphone is in use" checked=${b.pauseInCalls} onChange=${(v) => u('pauseInCalls', v)} />
+        <${Toggle} label=${isMac ? 'Wait during calls and films' : 'Wait while the camera or microphone is in use'} checked=${b.pauseInCalls} onChange=${(v) => u('pauseInCalls', v)} />
         <p class="faint small">Full-screen games, films and presentations are never interrupted.</p></div></${Card}>
     </div>
     <div class="grid g3 mt">

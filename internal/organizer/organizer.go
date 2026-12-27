@@ -22,6 +22,7 @@ import (
 	"jarvis/internal/fsops"
 	"jarvis/internal/safety"
 	"jarvis/internal/store"
+	"jarvis/internal/winx"
 )
 
 // Conditions decide whether a rule matches a file. Empty fields are ignored;
@@ -459,7 +460,7 @@ func (o *Organizer) collect(ctx context.Context, folder string, req Request, out
 		v := o.Guard.Classify(full)
 		switch {
 		case catalog.IsProtectedName(e.Name()):
-			skip = "Managed by Windows (" + e.Name() + ")"
+			skip = winx.Local("Managed by Windows (") + e.Name() + ")"
 		case transient[catalog.Ext(e.Name())]:
 			skip = "Download or temporary file still in progress"
 		case info.ModTime().After(recent):

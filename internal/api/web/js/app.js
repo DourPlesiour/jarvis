@@ -1,5 +1,5 @@
 // Jarvis desktop shell: navigation, theme, global search and routing.
-import { html, render, useState, useEffect, useRef, Icon, Btn, Toasts, Modals, get, post, put, del, setToken, getToken, toastError, toast, confirmBox, setSound, ago, Glide, fly, setCalm } from './core.js';
+import { html, isMac, os, render, useState, useEffect, useRef, Icon, Btn, Toasts, Modals, get, post, put, del, setToken, getToken, toastError, toast, confirmBox, setSound, ago, Glide, fly, setCalm } from './core.js';
 import { Dashboard } from './pages/dashboard.js';
 import { Organizer } from './pages/organizer.js';
 import { Renamer } from './pages/renamer.js';
@@ -26,9 +26,10 @@ import { TimerChip } from './work-ui.js';
 // its own address, so old links and search results still work.
 export const SECTIONS = [
   { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' }, { id: 'finance', label: 'Finance', icon: 'wallet' }, { id: 'work', label: 'Work', icon: 'list-checks' },
-  { id: 'library', label: 'Library', icon: 'library' }, { id: 'files', label: 'Files', icon: 'folder' }, { id: 'pc', label: 'This PC', icon: 'monitor' }, { id: 'tools', label: 'Tools', icon: 'wrench' },
+  { id: 'library', label: 'Library', icon: 'library' }, { id: 'files', label: 'Files', icon: 'folder' }, { id: 'pc', label: os('This PC'), icon: 'monitor' }, { id: 'tools', label: 'Tools', icon: 'wrench' },
   { id: 'safe', label: 'Safety', icon: 'shield-check' }, { id: 'settings', label: 'Settings', icon: 'settings' },
 ];
+const winOnly = { startup: 1, plugins: 1 }; // macOS manages these itself
 export const PAGES = [
   { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', C: Dashboard },
   { id: 'finance', label: 'Finance', icon: 'wallet', C: Finance },
@@ -50,7 +51,7 @@ export const PAGES = [
   { id: 'history', label: 'History', find: 'history & undo', icon: 'history', C: History, in: 'safe' },
   { id: 'safety', label: 'Guard', find: 'safety guard', icon: 'shield-check', C: Safety, in: 'safe' },
   { id: 'settings', label: 'Settings', icon: 'settings', C: Settings },
-];
+].filter((p) => !(isMac && winOnly[p.id]));
 const last = {}; // the tab you used last in each section
 const openSection = (id) => nav(last[id] || (PAGES.find((p) => (p.in || p.id) === id) || PAGES[0]).id);
 

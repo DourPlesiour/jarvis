@@ -1,5 +1,5 @@
 // Dashboard: the health score and what to do about it, then money, work and files.
-import { html, useState, useEffect, Page, Card, Btn, Icon, Bar, Empty, Loading, Count, useFlip, useRef, ErrorBox, StatusPill, useLoad, get, post, bytes, num, ago, toast, toastError, undoOperation } from '../core.js';
+import { html, os, useState, useEffect, Page, Card, Btn, Icon, Bar, Empty, Loading, Count, useFlip, useRef, ErrorBox, StatusPill, useLoad, get, post, bytes, num, ago, toast, toastError, undoOperation } from '../core.js';
 import { useWork, TaskRow, QuickTask, hm } from '../work-ui.js';
 import { TimerCard } from './work.js';
 import { money, short, FLOW, TrendChart } from './finance/fcore.js';
@@ -10,7 +10,7 @@ const tone = (p) => (p >= 0.75 ? 'var(--ok)' : p >= 0.5 ? 'var(--warn)' : 'var(-
 
 function Ring({ r }) {
   const c = 2 * Math.PI * 44;
-  return html`<div class="ring" style=${{ '--rc': tone(r.score / 100) }} role="img" aria-label=${`PC health ${r.score} of 100, ${r.grade}`}><svg viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="44" /><circle class="v" cx="50" cy="50" r="44" stroke-dasharray=${c} stroke-dashoffset=${c * (1 - r.score / 100)} /></svg>
+  return html`<div class="ring" style=${{ '--rc': tone(r.score / 100) }} role="img" aria-label=${os`PC health ${r.score} of 100, ${r.grade}`}><svg viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="44" /><circle class="v" cx="50" cy="50" r="44" stroke-dasharray=${c} stroke-dashoffset=${c * (1 - r.score / 100)} /></svg>
     <div class="n"><b><${Count} v=${r.score} /></b><span>${r.grade}</span></div></div>`;
 }
 

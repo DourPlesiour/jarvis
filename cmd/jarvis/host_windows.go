@@ -175,7 +175,7 @@ func messageBox(title, text string) {
 
 // singleInstance returns false (after asking the running copy to show itself)
 // if Jarvis is already running.
-func singleInstance() bool {
+func singleInstance(start) bool {
 	name, _ := windows.UTF16PtrFromString(`Local\Jarvis-PCControlCenter-SingleInstance`)
 	h, err := windows.CreateMutex(nil, false, name)
 	if err == windows.ERROR_ALREADY_EXISTS {

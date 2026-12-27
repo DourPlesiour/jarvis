@@ -1,4 +1,4 @@
-//go:build !windows
+//go:build !windows && !darwin
 
 package main
 
@@ -12,7 +12,7 @@ import (
 
 const hasWindowHost = false
 
-func singleInstance() bool { return true }
+func singleInstance(start) bool { return true }
 
 func runHost(a *app.App, srv *api.Server, minimized bool) {}
 

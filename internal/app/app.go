@@ -461,6 +461,9 @@ func (a *App) Close() {
 
 // RunAtLoginCommand returns the command registered for "Start with Windows".
 func (a *App) RunAtLoginCommand() string {
+	if a.Sys.Mac {
+		return `"` + a.ExePath + `" --background --minimized`
+	}
 	return `"` + a.ExePath + `" --minimized`
 }
 

@@ -110,6 +110,12 @@ func KnownCacheDirs(sys winx.SystemDirs) []CacheDir {
 			out = append(out, CacheDir{App: app, Path: p})
 		}
 	}
+	if sys.Mac {
+		for _, c := range macCacheDirs(sys.UserProfile) {
+			add(c.App, c.Path)
+		}
+		return out
+	}
 	la, ra := sys.LocalAppData, sys.AppData
 	if la == "" {
 		return out
@@ -150,6 +156,19 @@ func KnownCacheDirs(sys winx.SystemDirs) []CacheDir {
 	add("AMD graphics driver", filepath.Join(la, "AMD", "DxcCache"))
 	add("DirectX shader cache", filepath.Join(la, "D3DSCache"))
 	return out
+}
+
+// macCacheDirs are the caches of common apps on a Mac.
+func macCacheDirs(home string) []CacheDir {
+	caches := filepath.Join(home, "Library", "Caches")
+	adobe := filepath.Join(home, "Library", "Application Support", "Adobe", "Common")
+	return []CacheDir{
+		{"Google Chrome", filepath.Join(caches, "Google", "Chrome")}, {"Microsoft Edge", filepath.Join(caches, "Microsoft Edge")},
+		{"Brave", filepath.Join(caches, "BraveSoftware", "Brave-Browser")}, {"Mozilla Firefox", filepath.Join(caches, "Firefox")},
+		{"Spotify", filepath.Join(caches, "com.spotify.client")}, {"Homebrew", filepath.Join(caches, "Homebrew")},
+		{"Adobe Premiere Pro / After Effects", filepath.Join(adobe, "Media Cache Files")}, {"Adobe Premiere Pro / After Effects", filepath.Join(adobe, "Media Cache")},
+		{"Adobe Premiere Pro / Audition", filepath.Join(adobe, "Peak Files")},
+	}
 }
 
 // CacheDir is a known cache folder.

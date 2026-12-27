@@ -52,6 +52,7 @@ type Service struct {
 	Idle     func() time.Duration
 	Busy     func(calls bool) string // reason not to interrupt, "" = free
 	Show     func(Break)
+	inPage   bool // the Jarvis page shows the break
 	Hide     func()
 	Lock     func() error
 
@@ -320,7 +321,7 @@ func (s *Service) Status() Status {
 	b := s.Settings()
 	now := time.Now()
 	s.mu.Lock()
-	st := Status{Enabled: b.Enabled, EveryMin: b.EveryMin, Waiting: s.waiting, Native: s.Show != nil}
+	st := Status{Enabled: b.Enabled, EveryMin: b.EveryMin, Waiting: s.waiting, Native: s.Show != nil && !s.inPage}
 	if left := time.Duration(b.EveryMin)*time.Minute - s.worked; left > 0 {
 		st.NextIn = int(left.Seconds())
 	}
@@ -353,4 +354,17 @@ func (s *Service) Status() Status {
 	}
 	st.TakenToday, st.SkipToday = st.Week[6].Taken, st.Week[6].Skipped
 	return st
+}
+
+// ShowInPage is used where Jarvis can't cover the screen (Mac): you get a
+// notification, and the Jarvis window shows the break if it is open.
+func (s *Service) ShowInPage() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.inPage = true
+	s.Show = func(b Break) {
+		if s.Notify != nil {
+			s.Notify("Time to rest your eyes", fmt.Sprintf("Look at something 6 metres away for %d seconds.", b.Seconds))
+		}
+	}
 }

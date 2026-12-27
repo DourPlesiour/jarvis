@@ -1,4 +1,4 @@
-import { html, useState, Page, Card, Btn, Icon, Banner, Empty, Table, PathField, Progress, StatusPill, Modal, openModal, confirmBox, useJob, useLoad, get, post, put, del, bytes, num, ago, when, toast, toastError, reveal, pickFolder, pickFiles, base } from '../core.js';
+import { html, os, useState, Page, Card, Btn, Icon, Banner, Empty, Table, PathField, Progress, StatusPill, Modal, openModal, confirmBox, useJob, useLoad, get, post, put, del, bytes, num, ago, when, toast, toastError, reveal, pickFolder, pickFiles, base } from '../core.js';
 
 function RestoreDialog({ rec, close }) {
   const [mode, setMode] = useState('original');
@@ -37,7 +37,7 @@ export function Backup({ ctx }) {
     try { const x = await start(post(`/api/backup/${r.id}/restore`, opt)); toast(`Restored ${x.restored} file(s)${x.identical ? `, ${x.identical} already identical` : ''}${x.renamed ? `, ${x.renamed} saved as “(restored)”` : ''}${x.failed ? `, ${x.failed} failed` : ''}.`, x.failed ? 'warn' : 'ok', 9000); }
     catch (e) { toastError(e); }
   };
-  const remove = async (r) => { if (await confirmBox({ title: 'Remove this backup?', body: 'The backup file is moved to the Recycle Bin and removed from this list.', confirmText: 'Remove', danger: true })) { await del('/api/backup/' + r.id).catch(toastError); reload(); } };
+  const remove = async (r) => { if (await confirmBox({ title: 'Remove this backup?', body: os('The backup file is moved to the Recycle Bin and removed from this list.'), confirmText: 'Remove', danger: true })) { await del('/api/backup/' + r.id).catch(toastError); reload(); } };
   const checkFile = async () => { const p = await pickFiles('Choose a Jarvis backup (.zip) to check', false, [['Jarvis backup', '*.zip']]); if (!p.length) return; try { const r = await post('/api/backup/import', { path: p[0] }); toast(r.result, 'ok', 8000); } catch (e) { toastError(e); } };
   const setDir = async (v) => { try { const s = await get('/api/settings'); await put('/api/settings', { ...s, backupDir: v }); ctx.reloadBoot(); toast('Backup location saved.', 'ok', 2000); } catch (e) { toastError(e); } };
   return html`<${Page} title="Backup & Restore" sub="Back up Jarvis's own data and the folders that matter to you. Every backup is checked file-by-file (SHA-256) so you know it can be restored."

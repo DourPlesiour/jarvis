@@ -1,4 +1,4 @@
-import { html, useState, useEffect, Loading, Page, Card, Btn, Icon, Banner, Toggle, PathField, Seg, confirmBox, useLoad, get, post, put, toast, toastError, reveal, pickFolder, ago, sound, setSound, setCalm } from '../core.js';
+import { html, isMac, os, useState, useEffect, Loading, Page, Card, Btn, Icon, Banner, Toggle, PathField, Seg, confirmBox, useLoad, get, post, put, toast, toastError, reveal, pickFolder, ago, sound, setSound, setCalm } from '../core.js';
 
 export function Settings({ ctx }) {
   const [s, setS] = useState(null);
@@ -17,20 +17,22 @@ export function Settings({ ctx }) {
   const startWin = async (v) => { try { const r = await post('/api/app/startwithwindows', { enabled: v }); setS({ ...s, startWithWindows: r.startWithWindows }); } catch (e) { toastError(e); } };
   const reset = async () => { if (await confirmBox({ title: 'Reset all settings?', body: 'Settings return to their defaults. Your history, rules, backups and files are not affected.', confirmText: 'Reset' })) { try { setS(await post('/api/settings/reset')); ctx.reloadBoot(); toast('Settings reset.', 'ok'); } catch (e) { toastError(e); } } };
   const b = ctx.boot;
+  const quit = async () => { if (await confirmBox({ title: 'Quit Jarvis?', body: 'Automatic organisation, reminders and backups stop until you open it again.', confirmText: 'Quit' })) post('/api/app/quit').then(() => { document.body.innerHTML = '<p style="padding:40px">Jarvis has stopped. You can close this window.</p>'; }).catch(toastError); };
   return html`<${Page} title="Settings" actions=${html`<${Btn} kind="ghost" onClick=${reset}>Reset to defaults</${Btn}><${Btn} kind="primary" icon="save" disabled=${!dirty} busy=${busy} onClick=${save}>Save changes</${Btn}>`}>
     <div class="grid g2">
       <${Card} title="Look and sound">
-        <div class="row"><span class="grow">Theme</span><${Seg} value=${s.theme} onChange=${(v) => u('theme', v)} options=${[{ id: 'system', label: 'Follow Windows' }, { id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }]} /></div>
+        <div class="row"><span class="grow">Theme</span><${Seg} value=${s.theme} onChange=${(v) => u('theme', v)} options=${[{ id: 'system', label: os('Follow Windows') }, { id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }]} /></div>
         <hr class="sep" /><${Toggle} label="Smooth animations" checked=${!s.calm} onChange=${(v) => { u('calm', !v); setCalm(!v); }} />
         <hr class="sep" /><${Toggle} label="Play soft sounds for messages and breaks" checked=${s.alerts.sounds} onChange=${(v) => { const a = { ...s.alerts, sounds: v }; u('alerts', a); setSound(a); }} />
         <div class="row mt"><${Icon} n="volume-2" cls="faint" /><input class="grow" type="range" min="1" max="100" aria-label="Volume" disabled=${!s.alerts.sounds} value=${s.alerts.volume} onInput=${(e) => { const a = { ...s.alerts, volume: Number(e.target.value) }; u('alerts', a); setSound(a); }} /><${Btn} size="sm" disabled=${!s.alerts.sounds} onClick=${() => sound('ok')}>Try it</${Btn}></div>
         <p class="small muted mt">Eye breaks and reminders are in <a onClick=${() => ctx.nav('breaks')}>Tools, Breaks</a>.</p>
       </${Card}>
-      <${Card} title="Start-up & system tray">
+      <${Card} title=${isMac ? 'Start-up' : 'Start-up & system tray'}>
         <div class="col"><${Toggle} label="Start Jarvis when I sign in to Windows" checked=${s.startWithWindows} onChange=${startWin} />
-          <${Toggle} label="Show Jarvis in the system tray" checked=${s.trayEnabled} onChange=${(v) => u('trayEnabled', v)} />
+          ${isMac ? html`<p class="tiny faint">Jarvis keeps working in the background after you close its window. Open Jarvis again to bring the window back.</p>
+          <div class="row"><${Btn} icon="log-out" onClick=${quit}>Quit Jarvis</${Btn}></div>` : html`<${Toggle} label="Show Jarvis in the system tray" checked=${s.trayEnabled} onChange=${(v) => u('trayEnabled', v)} />
           <${Toggle} label="Closing the window keeps Jarvis running in the tray" checked=${s.closeToTray} disabled=${!s.trayEnabled} onChange=${(v) => u('closeToTray', v)} />
-          <p class="tiny faint">Tray and close-to-tray changes apply the next time Jarvis starts. Automatic organisation and backups only run while Jarvis is open or in the tray.</p></div>
+          <p class="tiny faint">Tray and close-to-tray changes apply the next time Jarvis starts. Automatic organisation and backups only run while Jarvis is open or in the tray.</p>`}</div>
       </${Card}>
       <${Card} title="Folders">
         <div class="col">

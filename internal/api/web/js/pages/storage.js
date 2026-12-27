@@ -1,4 +1,4 @@
-import { html, useState, Page, Card, Btn, Icon, Banner, Empty, Table, PathField, Progress, Bar, Spark, LevelPill, useJob, useLoad, get, post, bytes, num, pct, day, toastError, reveal, base } from '../core.js';
+import { html, os, useState, Page, Card, Btn, Icon, Banner, Empty, Table, PathField, Progress, Bar, Spark, LevelPill, useJob, useLoad, get, post, bytes, num, pct, day, toastError, reveal, base } from '../core.js';
 
 export function Storage() {
   const { data: drives, reload } = useLoad(() => get('/api/storage/drives'));
@@ -20,7 +20,7 @@ export function Storage() {
       right=${d.ready && html`<${Btn} size="sm" onClick=${() => analyze(d.root)}>Analyse</${Btn}>`}>
       ${d.ready ? html`<div class="row small mb"><span class="grow">${bytes(d.used)} used of ${bytes(d.total)}</span><b>${pct(d.percent)}</b></div>
         <${Bar} thick value=${d.percent} kind=${d.percent > 90 ? 'bad' : d.percent > 80 ? 'warn' : ''} />
-        <div class="row small mt-s muted"><span>${bytes(d.free)} free</span><span class="grow"></span><span>${d.fs} · ${d.type}${d.system ? ' · Windows' : ''}</span></div>
+        <div class="row small mt-s muted"><span>${bytes(d.free)} free</span><span class="grow"></span><span>${d.fs} · ${d.type}${d.system ? os(' · Windows') : ''}</span></div>
         <div class="mt-s"><div class="tiny faint">Used space, last 90 days</div><${Spark} points=${(d.history || []).map((p) => p.total - p.free)} /></div>` : html`<p class="muted">Not ready (${d.type}).</p>`}
     </${Card}>`)}</div>
     <${Card} cls="mt"><div class="row wrap"><label class="fld grow" style="min-width:320px">Analyse a folder<${PathField} value=${path} onChange=${setPath} /></label>

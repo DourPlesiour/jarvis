@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useRef, Card, Btn, Icon, Banner, Table, Toggle, Modal, openModal, confirmBox, useJob, Progress, runJob, toast, toastError, get, post, put, del, reveal, pickFiles, bytes, ago } from '../../core.js';
+import { html, os, useState, useEffect, useRef, Card, Btn, Icon, Banner, Table, Toggle, Modal, openModal, confirmBox, useJob, Progress, runJob, toast, toastError, get, post, put, del, reveal, pickFiles, bytes, ago } from '../../core.js';
 import { money, amt, fmtDate, CURS, SYM, AccountSelect, AuditList } from './fcore.js';
 
 function PinDialog({ F, mode, close }) {
@@ -73,7 +73,7 @@ function Backups({ F }) {
     if (!p) return;
     try { const m = await post('/api/finance/backups/verify-file', { path: p }); restorePath({ path: p }, m.createdAt); } catch (e) { toastError(e); }
   };
-  const remove = async (b) => { if (await confirmBox({ title: 'Delete this backup?', body: b.path, confirmText: 'Move to Recycle Bin', danger: true })) { await del(`/api/finance/backups/${b.id}?file=1`).catch(toastError); load(); } };
+  const remove = async (b) => { if (await confirmBox({ title: 'Delete this backup?', body: b.path, confirmText: os('Move to Recycle Bin'), danger: true })) { await del(`/api/finance/backups/${b.id}?file=1`).catch(toastError); load(); } };
   const exportDb = async () => { try { const r = await post('/api/finance/export-db'); if (r.path) { toast('Exported to ' + r.path, 'ok', 7000); reveal(r.path); } } catch (e) { toastError(e); } };
   return html`<${Card} cls="span2" title="Backup & restore" sub="Finance data and receipts" right=${html`<${Btn} size="sm" icon="folder-open" onClick=${() => reveal(d && d.dir)}>Open folder</${Btn}>`}>
     <${Progress} job=${job.job} />

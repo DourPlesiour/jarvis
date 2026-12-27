@@ -15,8 +15,31 @@ jobs:
           cache: false
       - run: go vet ./internal/...
       - run: go test ./...
-      - run: go build -trimpath -ldflags "-s -w -H windowsgui" -o build/out/Jarvis.exe ./cmd/jarvis
+      - run: node --test tools/promath.test.mjs
+      - run: ./build.ps1
+        shell: pwsh
       - uses: actions/upload-artifact@v4
         with:
-          name: Jarvis
-          path: build/out/Jarvis.exe
+          name: Jarvis for Windows
+          path: build/out/Jarvis-*-Windows-Setup.exe
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go vet ./...
+      - run: go test ./internal/...
+      - run: go run ./cmd/build-mac -version 0.0.0 -out build/out/Jarvis-Mac.zip
+      - name: The app is signed correctly and starts
+        run: |
+          cd "$RUNNER_TEMP" && unzip -q "$GITHUB_WORKSPACE/build/out/Jarvis-Mac.zip"
+          codesign --verify --strict --verbose=2 Jarvis.app
+          Jarvis.app/Contents/MacOS/Jarvis -serve -data "$RUNNER_TEMP/data" > out.txt 2>&1 &
+          sleep 8 && grep -q "http://127.0.0.1" out.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jarvis for Mac
+          path: build/out/Jarvis-Mac.zip

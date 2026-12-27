@@ -1,5 +1,5 @@
-// Command jarvis is Jarvis — PC Control Center, a personal Windows
-// productivity and system-management app.
+// Command jarvis is Jarvis — PC Control Center, a personal productivity and
+// system-management app for Windows and Mac.
 package main
 
 import (
@@ -17,6 +17,7 @@ import (
 func main() {
 	minimized := flag.Bool("minimized", false, "start hidden in the system tray")
 	dataDir := flag.String("data", "", "use a different data folder (testing)")
+	background := flag.Bool("background", false, "Mac: run without starting another copy (used by the app itself)")
 	serve := flag.Bool("serve", false, "run without a window and print the interface URL (testing)")
 	selftest := flag.Bool("selftest", false, "run platform self-tests and exit")
 	version := flag.Bool("version", false, "print the version")
@@ -35,7 +36,7 @@ func main() {
 		attachConsole()
 		os.Exit(runSelfTest(*dataDir))
 	}
-	if !*serve && !singleInstance() {
+	if !*serve && !singleInstance(start{dataDir: *dataDir, minimized: *minimized, background: *background}) {
 		return
 	}
 	a, err := app.New(config.ResolvePaths(*dataDir))

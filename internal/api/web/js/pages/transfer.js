@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useRef, Page, Card, Btn, Icon, Banner, Empty, Table, Tabs, Toggle, Bar, PathField, confirmBox, useLoad, get, post, put, del, getToken, bytes, num, ago, when, duration, toast, toastError, reveal, pickFiles, pickFolder, base } from '../core.js';
+import { html, os, useState, useEffect, useRef, Page, Card, Btn, Icon, Banner, Empty, Table, Tabs, Toggle, Bar, PathField, confirmBox, useLoad, get, post, put, del, getToken, bytes, num, ago, when, duration, toast, toastError, reveal, pickFiles, pickFolder, base } from '../core.js';
 
 export function Transfer({ ctx }) {
   const [st, setSt] = useState(null);
@@ -30,7 +30,7 @@ export function Transfer({ ctx }) {
   const share = async (folder) => {
     const paths = folder ? [await pickFolder('Choose a folder to send')].filter(Boolean) : await pickFiles('Choose files to send to your phone', true);
     if (!paths.length) return;
-    try { await post('/api/transfer/share', { paths }); toast('Ready on your phone under “From PC”.', 'ok'); poll(); } catch (e) { toastError(e); }
+    try { await post('/api/transfer/share', { paths }); toast(os('Ready on your phone under “From PC”.'), 'ok'); poll(); } catch (e) { toastError(e); }
   };
   const setDir = async (key, v) => { try { const s = await get('/api/settings'); await put('/api/settings', { ...s, [key]: v }); ctx.reloadBoot(); toast('Saved.', 'ok', 2000); } catch (e) { toastError(e); } };
   const left = sess ? Math.max(0, new Date(sess.expiresAt).getTime() - now) : 0;
@@ -90,7 +90,7 @@ export function Transfer({ ctx }) {
       ${tab === 'recordings' && html`<${Recordings} list=${recs.data || []} reload=${recs.reload} />`}
       ${tab === 'history' && html`<${Table} tall rows=${hist.data || []} empty=${html`<${Empty} icon="wifi" title="No transfers yet" />`} cols=${[
         { key: 'startedAt', label: 'When', render: (t) => when(t.startedAt) },
-        { key: 'direction', label: 'Direction', render: (t) => t.direction === 'to_pc' ? 'Phone → PC' : 'PC → phone' },
+        { key: 'direction', label: 'Direction', render: (t) => t.direction === 'to_pc' ? os('Phone → PC') : os('PC → phone') },
         { key: 'name', label: 'File', render: (t) => html`${t.kind === 'recording' ? html`<${Icon} n="mic" cls="sm faint" /> ` : ''}${t.relPath && t.relPath !== t.name ? t.relPath : t.name}` },
         { key: 'size', label: 'Size', cls: 'num', render: (t) => bytes(t.size) },
         { key: 'status', label: 'Status', render: (t) => html`<span class=${'pill ' + (t.status === 'done' ? 'ok' : 'warn')}>${t.status}</span>` },

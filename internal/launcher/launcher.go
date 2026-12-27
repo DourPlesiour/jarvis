@@ -110,6 +110,9 @@ func guessKind(t string) string {
 	if strings.HasPrefix(low, "http://") || strings.HasPrefix(low, "https://") {
 		return "url"
 	}
+	if strings.HasSuffix(strings.TrimRight(low, "/"), ".app") {
+		return "app"
+	}
 	if fi, err := os.Stat(t); err == nil && fi.IsDir() {
 		return "folder"
 	}
@@ -195,6 +198,13 @@ func (l *Launcher) Suggestions(sys winx.SystemDirs, folders []string) []Suggesti
 			out = append(out, Suggestion{Kind: "app", Name: name, Target: p, Source: "Start menu"})
 			return nil
 		})
+	}
+	if sys.Mac {
+		for _, p := range winx.AppFolders() {
+			if !have[strings.ToLower(p)] {
+				out = append(out, Suggestion{Kind: "app", Name: strings.TrimSuffix(filepath.Base(p), ".app"), Target: p, Source: "Applications"})
+			}
+		}
 	}
 	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name) })
 	fs := []Suggestion{}

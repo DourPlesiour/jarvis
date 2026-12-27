@@ -60,6 +60,8 @@ type Server struct {
 	srv   *http.Server
 	// SetDarkTitleBar is provided by the Windows host.
 	SetDarkTitleBar func(bool)
+	// Quit ends Jarvis. Only set where there is no tray icon to do it (Mac).
+	Quit func()
 }
 
 // New creates a server with a fresh random token.
@@ -148,7 +150,7 @@ func (s *Server) h(fn ctxHandler) http.HandlerFunc {
 			} else if errors.Is(err, fsops.ErrBusy) {
 				code = 409
 			}
-			writeJSON(w, code, map[string]string{"error": err.Error()})
+			writeJSON(w, code, map[string]string{"error": winx.Local(err.Error())})
 			return
 		}
 		if v == errWritten {
@@ -285,6 +287,13 @@ func (s *Server) routes() http.Handler {
 		if s.SetDarkTitleBar != nil {
 			s.SetDarkTitleBar(b.Dark)
 		}
+		return nil, nil
+	})
+	H("POST /api/app/quit", func(w http.ResponseWriter, r *http.Request) (any, error) {
+		if s.Quit == nil {
+			return nil, bad("use the tray icon to exit Jarvis")
+		}
+		s.Quit()
 		return nil, nil
 	})
 	H("GET /api/system", func(w http.ResponseWriter, r *http.Request) (any, error) { return winx.GetSystemInfo(), nil })
@@ -509,7 +518,7 @@ func (s *Server) routes() http.Handler {
 			return j, nil
 		}
 		return s.startJob("inventory", "Scanning installed apps", func(ctx context.Context, rep jobs.Reporter) (any, error) {
-			rep.Message("Reading Windows' installed-apps list…")
+			rep.Message("Reading the list of installed apps…")
 			res, err := s.A.Inventory.Scan(ctx, s.A.Settings.Get().IncludeStoreApps)
 			s.A.RefreshGuard()
 			return res, err
@@ -606,7 +615,7 @@ func (s *Server) routes() http.Handler {
 		if err != nil {
 			return nil, err
 		}
-		title := "Emptied the Recycle Bin"
+		title := winx.Local("Emptied the Recycle Bin")
 		if b.Root != "" {
 			// never fall back to "all drives" when a named drive isn't found
 			found := false
@@ -909,7 +918,7 @@ func (s *Server) bootstrap(w http.ResponseWriter, r *http.Request) (any, error) 
 	return map[string]any{
 		"app": config.AppName, "version": config.Version, "settings": set, "paths": a.Paths, "known": a.Known, "sys": a.Sys,
 		"isAdmin": winx.IsAdmin(), "notices": a.Notices, "extensions": catalog.Count(), "startWithWindows": winx.RunAtLoginEnabled(config.AppName),
-		"platform": runtimeOS(),
+		"platform": runtimeOS(), "canQuit": s.Quit != nil,
 	}, nil
 }
 
@@ -922,7 +931,7 @@ func (s *Server) saveSettings(w http.ResponseWriter, r *http.Request) (any, erro
 	in.SafetyLock = cur.SafetyLock // only changed via /api/safety/lock
 	if in.QuarantineDir != cur.QuarantineDir {
 		if v := s.A.Guard.Classify(filepath.Join(in.QuarantineDir, "_probe_")); v.Level == safety.Critical {
-			return nil, bad("quarantine folder can't be inside a protected Windows location")
+			return nil, bad("quarantine folder can't be inside a protected system location")
 		}
 	}
 	res, err := s.A.Settings.Save(in)

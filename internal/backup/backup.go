@@ -252,7 +252,7 @@ func (s *Service) CreateFilesBackup(ctx context.Context, sources []string, destD
 	for _, src := range sources {
 		if s.Guard != nil {
 			if v := s.Guard.Classify(src); v.Level == safety.Critical {
-				return nil, fmt.Errorf("%s is a protected Windows location; Jarvis doesn't back up system files", src)
+				return nil, fmt.Errorf("%s is a protected system location; Jarvis doesn't back up system files", src)
 			}
 		}
 		if strings.HasPrefix(strings.ToLower(filepath.Clean(destDir))+string(filepath.Separator), strings.ToLower(filepath.Clean(src))+string(filepath.Separator)) {

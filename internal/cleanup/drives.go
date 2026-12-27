@@ -101,7 +101,7 @@ func (c *Cleaner) systemDriveRoots() []string {
 	}
 	var out []string
 	for _, e := range ents {
-		if e.IsDir() && e.Type()&fs.ModeSymlink == 0 && !strings.HasPrefix(e.Name(), ".") && !neverOpen[strings.ToLower(e.Name())] {
+		if e.IsDir() && e.Type()&fs.ModeSymlink == 0 && !strings.HasPrefix(e.Name(), ".") && !neverOpen[strings.ToLower(e.Name())] && !(c.Sys.Mac && e.Name() == "Library") {
 			out = append(out, filepath.Join(c.Sys.UserProfile, e.Name()))
 		}
 	}
@@ -137,7 +137,7 @@ func (c *Cleaner) scanJunkRoot(ctx context.Context, root, group string, res *Res
 				continue // links and junctions
 			}
 			if e.IsDir() {
-				if neverOpen[low] || c.Guard.IsExcluded(full) {
+				if neverOpen[low] || (c.Sys.Mac && safety.IsMacPackage(low)) || c.Guard.IsExcluded(full) {
 					continue
 				}
 				if ok, _ := c.Guard.CanScanInto(full); !ok {
@@ -181,9 +181,9 @@ func (c *Cleaner) scanJunkRoot(ctx context.Context, root, group string, res *Res
 			switch {
 			case low == "thumbs.db" || low == "ehthumbs.db":
 				c.junk(res, group, full, fi, "Windows thumbnail cache — recreated when needed", true)
-			case low == ".ds_store" && len(names) > 1:
+			case low == ".ds_store" && len(names) > 1 && !c.Sys.Mac:
 				c.junk(res, group, full, fi, "macOS folder settings — not used by Windows", true)
-			case strings.HasPrefix(low, "._") && len(low) > 2 && names[low[2:]] && fi.Size() < 1<<20:
+			case !c.Sys.Mac && strings.HasPrefix(low, "._") && len(low) > 2 && names[low[2:]] && fi.Size() < 1<<20:
 				c.junk(res, group, full, fi, "macOS companion file — the real file is next to it", true)
 			case strings.HasPrefix(low, "~$") && fi.Size() <= 1024 && older(fi, 1):
 				c.junk(res, group, full, fi, "Office lock file left behind", true)
