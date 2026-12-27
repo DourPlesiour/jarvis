@@ -1,6 +1,6 @@
 // Finance & Accounting module : personal and business ledgers,
 // invoices, bills, recurring items, budgets, reports and backups.
-import { html, useState, useEffect, useCallback, Page, Btn, Icon, Banner, Tabs, Seg, Menu, openModal, toast, toastError, get, post } from '../core.js';
+import { html, useState, useEffect, useCallback, Page, Btn, Icon, Banner, Tabs, Seg, Menu, openModal, toast, toastError, get, post, Loading, useRef, fly } from '../core.js';
 import { ENV_LABEL } from './finance/fcore.js';
 import { FinDashboard } from './finance/dashboard.js';
 import { Transactions, TxEditor, TransferEditor } from './finance/transactions.js';
@@ -38,6 +38,7 @@ export function Finance({ ctx }) {
   const [locked, setLocked] = useState(false);
   const [err, setErr] = useState(null);
   const [tick, setTick] = useState(0);
+  const asked = useRef(null), spot = useRef({ pos: 0, dir: '' });
   const loadMeta = useCallback(async () => {
     try { const m = await get('/api/finance/meta'); setMeta(m); setLocked(false); setErr(null); }
     catch (e) { if (e.status === 423) setLocked(true); else setErr(e); }
@@ -63,13 +64,13 @@ export function Finance({ ctx }) {
   const refresh = () => { loadMeta(); setTick((t) => t + 1); };
   if (locked) return html`<${Page} title="Finance"><${LockScreen} onUnlock=${() => { loadMeta(); setTick((t) => t + 1); }} /></${Page}>`;
   if (err) return html`<${Page} title="Finance"><${Banner} kind="bad" title="Finance couldn't load" actions=${html`<${Btn} onClick=${loadMeta}>Retry</${Btn}>`}>${err.message}</${Banner}></${Page}>`;
-  if (!meta) return html`<div class="empty" style="margin-top:20vh"><${Icon} n="refresh-cw" cls="spin" /><p>Opening Finance…</p></div>`;
+  if (!meta) return html`<${Loading} />`;
   const cur = env === 'all' ? meta.settings.reportingCurrency.business : meta.settings.reportingCurrency[env];
   const refreshRates = async () => {
     try { await post('/api/finance/rates/refresh'); toast('Exchange rates updated', 'ok', 2500); refresh(); } catch (e) { toastError(e); }
   };
   const F = { meta, env, cur, tick, params: route.params, go, refresh, refreshRates, ctx };
-  const after = (r) => { if (r) refresh(); return r; };
+  const after = (r) => { if (r) { fly('finance', 'banknote'); refresh(); } return r; };
   F.actions = {
     income: (preset) => openModal(TxEditor, { F, kind: 'income', preset }).then(after),
     expense: (preset) => openModal(TxEditor, { F, kind: 'expense', preset }).then(after),
@@ -84,7 +85,15 @@ export function Finance({ ctx }) {
       return r;
     },
   };
+  // the + button in the top bar opens Finance with ?add=expense
+  if (route.params.add && F.actions[route.params.add] && asked.current !== route) {
+    asked.current = route; const what = route.params.add;
+    history.replaceState(null, '', '#/finance/' + route.tab);
+    setTimeout(() => F.actions[what]());
+  }
   const tab = TABS.find((t) => t.id === route.tab) || TABS[0];
+  const pos = TABS.indexOf(tab);
+  if (spot.current.pos !== pos) spot.current = { pos, dir: pos > spot.current.pos ? 'fwd' : 'back' };
   const pair = TABS.filter((t) => (t.in || t.id) === (tab.in || tab.id));
   const lockNow = async () => { await post('/api/finance/lock/lock').catch(toastError); setLocked(true); };
   return html`<${Page} title="Finance" 
@@ -96,6 +105,6 @@ export function Finance({ ctx }) {
       ${meta.settings.pinSet && html`<${Btn} kind="ghost" icon="lock" title="Lock Finance" onClick=${lockNow} />`}`}>
     <${Tabs} value=${tab.in || tab.id} onChange=${(id) => go(id)} tabs=${TABS.filter((t) => !t.in).map((t) => ({ id: t.id, label: t.top || t.label, icon: t.icon }))} />
     ${pair.length > 1 && html`<div class="mb"><${Seg} value=${tab.id} onChange=${(id) => go(id)} options=${pair} /></div>`}
-    <div class="fin" key=${tab.id}><${tab.C} F=${F} /></div>
+    <div class=${'fin pg ' + spot.current.dir} key=${tab.id}><${tab.C} F=${F} /></div>
   </${Page}>`;
 }

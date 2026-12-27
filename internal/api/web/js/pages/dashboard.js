@@ -1,5 +1,5 @@
 // Dashboard: the health score and what to do about it, then money, work and files.
-import { html, useState, useEffect, Page, Card, Btn, Icon, Bar, Empty, Loading, ErrorBox, StatusPill, useLoad, get, post, bytes, num, ago, toast, toastError, undoOperation } from '../core.js';
+import { html, useState, useEffect, Page, Card, Btn, Icon, Bar, Empty, Loading, Count, useFlip, useRef, ErrorBox, StatusPill, useLoad, get, post, bytes, num, ago, toast, toastError, undoOperation } from '../core.js';
 import { useWork, TaskRow, QuickTask, hm } from '../work-ui.js';
 import { TimerCard } from './work.js';
 import { money, short, FLOW, TrendChart } from './finance/fcore.js';
@@ -11,7 +11,7 @@ const tone = (p) => (p >= 0.75 ? 'var(--ok)' : p >= 0.5 ? 'var(--warn)' : 'var(-
 function Ring({ r }) {
   const c = 2 * Math.PI * 44;
   return html`<div class="ring" style=${{ '--rc': tone(r.score / 100) }} role="img" aria-label=${`PC health ${r.score} of 100, ${r.grade}`}><svg viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="44" /><circle class="v" cx="50" cy="50" r="44" stroke-dasharray=${c} stroke-dashoffset=${c * (1 - r.score / 100)} /></svg>
-    <div class="n"><b>${r.score}</b><span>${r.grade}</span></div></div>`;
+    <div class="n"><b><${Count} v=${r.score} /></b><span>${r.grade}</span></div></div>`;
 }
 
 function Brief({ r, nav }) {
@@ -38,7 +38,7 @@ function useMoney() {
 }
 
 function Kpi({ icon, label, value, note, tone: t, onClick, spark }) {
-  return html`<button class="card kpi5" onClick=${onClick}><span class="k"><span class="ico"><${Icon} n=${icon} /></span>${label}</span><span class="v ellip">${value}</span><span class=${'s ellip ' + (t || '')}>${note}</span>${spark}</button>`;
+  return html`<button class="card kpi5" onClick=${onClick}><span class="k"><span class="ico"><${Icon} n=${icon} /></span>${label}</span><span class="v ellip"><${Count} v=${value} /></span><span class=${'s ellip ' + (t || '')}>${note}</span>${spark}</button>`;
 }
 
 function Kpis({ m, score, nav }) {
@@ -92,13 +92,13 @@ export function Dashboard({ ctx }) {
     <${Kpis} m=${m} score=${brief} nav=${nav} />
     <${MoneyCharts} m=${m} nav=${nav} />
     <div class="grid g3 mt">
-      <${Card} cls="span2" title="Worth doing now">${brief ? html`<${Brief} r=${brief} nav=${nav} />` : html`<${Loading} />`}</${Card}>
+      <${Card} cls="span2" title="Worth doing now">${brief ? html`<${Brief} r=${brief} nav=${nav} />` : html`<${Loading} rows=${5} />`}</${Card}>
       <${Card} title="Work" right=${html`<a onClick=${() => nav('work')}>Open</a>`}>
         ${o && projects ? html`<${TimerCard} o=${o} at=${at} projects=${projects} /><hr class="sep" />
           ${o.dueTasks.slice(0, 5).map((t) => html`<${TaskRow} key=${t.id} t=${t} />`)}
           ${o.dueTasks.length === 0 && html`<p class="muted small">${o.openTasks ? `Nothing due this week. ${o.openTasks} without a near date.` : 'No open tasks.'}</p>`}
           <div class="mt-s"><${QuickTask} /></div>
-          ${o.weekSeconds > 0 && html`<p class="muted small mt-s">${hm(o.todaySeconds)} today, ${hm(o.weekSeconds)} this week</p>`}` : html`<${Loading} />`}
+          ${o.weekSeconds > 0 && html`<p class="muted small mt-s">${hm(o.todaySeconds)} today, ${hm(o.weekSeconds)} this week</p>`}` : html`<${Loading} rows=${5} />`}
       </${Card}>
     </div>
     <div class="grid g3 mt">

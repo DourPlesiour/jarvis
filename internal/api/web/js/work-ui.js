@@ -1,5 +1,5 @@
 // Work timer pieces shared by the top bar, dashboard and Work page.
-import { html, useState, useEffect, useRef, useCallback, Btn, Icon, get, post, toast, toastError } from './core.js';
+import { html, useState, useEffect, useRef, useCallback, Btn, Icon, get, post, toast, toastError, fly } from './core.js';
 
 export const hm = (s) => { const m = Math.floor((s || 0) / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`; };
 export const clock = (s) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map((x) => String(x).padStart(2, '0')).join(':');
@@ -53,7 +53,7 @@ export const dueText = (t) => {
 export function TaskRow({ t, onEdit, onDelete, onStart }) {
   const toggle = async () => { try { await post(`/api/work/tasks/${t.id}/done`, { done: !t.done }); changed(); } catch (e) { toastError(e); } };
   const late = t.overdue, today = dueText(t) === 'Today';
-  return html`<div class=${'task' + (t.done ? ' done' : '')}><input type="checkbox" checked=${t.done} onChange=${toggle} aria-label=${'Done: ' + t.title} />
+  return html`<div data-k=${t.id} class=${'task' + (t.done ? ' done' : '')}><input type="checkbox" checked=${t.done} onChange=${toggle} aria-label=${'Done: ' + t.title} />
     <span class="grow t ellip" title=${t.notes || t.title}>${t.priority > 0 && !t.done && html`<${Icon} n="star" cls="sm warn" title="Important" /> `}${t.title}</span>
     ${t.projectName && html`<span class="faint small ellip">${t.projectName}</span>`}
     ${t.dueDate && !t.done && html`<span class=${'small nowrap ' + (late ? 'bad' : today ? 'warn' : 'muted')}>${dueText(t)}</span>`}
@@ -73,7 +73,7 @@ export function QuickTask({ projectId }) {
       const a = await get('/api/ask?q=' + encodeURIComponent('task: ' + text)).catch(() => null);
       if (a && a.kind === 'task' && a.do) body = a.do.body;
       await post('/api/work/tasks', { ...body, projectId: projectId || 0 });
-      setV(''); changed();
+      setV(''); fly('work', 'list-checks'); changed();
     } catch (er) { toastError(er); }
   };
   return html`<form class="task-in" onSubmit=${add}><input class="inp" value=${v} maxlength="250" aria-label="New task" placeholder="Send the invoice friday" onInput=${(e) => setV(e.target.value)} /><${Btn} type="submit" icon="plus" disabled=${!v.trim()}>Add</${Btn}></form>`;

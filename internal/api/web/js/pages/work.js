@@ -1,5 +1,5 @@
 // Work: tasks, time tracking and turning hours into invoices.
-import { html, useState, useEffect, Page, Card, Btn, Icon, Empty, Tabs, Modal, Table, Toggle, openModal, confirmBox, useLoad, get, post, del, toast, toastError } from '../core.js';
+import { html, useState, useEffect, Page, Card, Btn, Icon, Empty, Tabs, Modal, Table, Toggle, openModal, confirmBox, useLoad, get, post, del, toast, toastError, later, useFlip, useRef, Loading } from '../core.js';
 import { useWork, useTick, clock, hm, stopTimer, TaskRow, QuickTask, changed } from '../work-ui.js';
 import { amt, money, CURS, MoneyInput, today, fmtDate, iso } from './finance/fcore.js';
 
@@ -85,9 +85,12 @@ export function Work({ ctx }) {
     return { projects, open, done, time };
   });
   useEffect(() => { window.addEventListener('jarvis:changed', reload); return () => window.removeEventListener('jarvis:changed', reload); }, [reload]);
+  const [gone, setGone] = useState([]); // deleted, but Undo is still possible
+  const list = useRef(null);
+  useFlip(list, data && gone.join() + data.open.map((t) => t.id + t.dueDate).join());
   if (err) return html`<${Page} title="Work"><p class="bad">${err.message}</p><${Btn} onClick=${reload}>Retry</${Btn}></${Page}>`;
-  if (!o || !data) return html`<div class="empty"><${Icon} n="refresh-cw" cls="spin" /></div>`;
-  const { projects, open, done, time } = data;
+  if (!o || !data) return html`<${Loading} />`;
+  const { projects, done, time } = data, open = data.open.filter((t) => !gone.includes(t.id));
   const unbilled = Object.entries(o.unbilled).map(([c, v]) => money(v, c)).join(' + ');
   const bill = async (p) => {
     if (!(await confirmBox({ title: `Bill ${p.name}?`, body: `${hm(p.unbilledSeconds)} at ${amt(p.rate, p.currency)} an hour makes a draft invoice of about ${amt(p.unbilled, p.currency)} for ${p.clientName || 'this client'}. You can edit it before sending.`, confirmText: 'Create draft invoice' }))) return;
@@ -95,6 +98,7 @@ export function Work({ ctx }) {
   };
   const start = (t) => post('/api/work/timer/start', { projectId: t.projectId, taskId: t.id, note: t.title }).then(changed).catch(toastError);
   const remove = async (url, title, body) => { if (await confirmBox({ title, body, confirmText: 'Delete', danger: true })) { try { await del(url); changed(); } catch (e) { toastError(e); } } };
+  const dropTask = (x) => { setGone((g) => [...g, x.id]); later(`Deleted “${x.title}”`, async () => { await del('/api/work/tasks/' + x.id); changed(); }, () => setGone((g) => g.filter((i) => i !== x.id))); };
   const today0 = today();
   const groups = [['Overdue', open.filter((t) => t.overdue)], ['Today', open.filter((t) => t.dueDate === today0)], ['Coming up', open.filter((t) => t.dueDate > today0)], ['No date', open.filter((t) => !t.dueDate)]].filter((g) => g[1].length);
   return html`<${Page} title="Work" sub="Tasks, time and unbilled hours in one place." actions=${html`<${Btn} icon="clock" disabled=${!projects.length} onClick=${() => openModal(TimeEditor, { projects })}>Add time</${Btn}><${Btn} icon="plus" onClick=${newProject}>New project</${Btn}>`}>
@@ -103,8 +107,8 @@ export function Work({ ctx }) {
       <${Card} title="Last 14 days" right=${html`<span class="muted small">${hm(o.weekSeconds)} this week</span>`}><${Days} days=${o.days} /></${Card}>
     </div>
     <div class="mt"><${Tabs} value=${tab} onChange=${setTab} tabs=${[{ id: 'tasks', label: 'Tasks', icon: 'list-checks', count: open.length }, { id: 'projects', label: 'Projects', icon: 'folder', count: projects.filter((p) => !p.archived).length }, { id: 'time', label: 'Time log', icon: 'clock' }]} /></div>
-    ${tab === 'tasks' && html`<div class="grid g3"><${Card} cls="span2"><${QuickTask} />
-        ${groups.length ? groups.map(([n, list]) => html`<div class="section-t">${n}</div>${list.map((t) => html`<${TaskRow} key=${t.id} t=${t} onStart=${start} onEdit=${(x) => openModal(TaskEditor, { t: x, projects })} onDelete=${(x) => remove('/api/work/tasks/' + x.id, 'Delete this task?', x.title)} />`)}`)
+    ${tab === 'tasks' && html`<div class="grid g3" ref=${list}><${Card} cls="span2"><${QuickTask} />
+        ${groups.length ? groups.map(([n, list]) => html`<div class="section-t">${n}</div>${list.map((t) => html`<${TaskRow} key=${t.id} t=${t} onStart=${start} onEdit=${(x) => openModal(TaskEditor, { t: x, projects })} onDelete=${dropTask} />`)}`)
           : html`<${Empty} icon="circle-check" title="All clear">Type a task above. Dates like “friday” or “in 2 weeks” are understood.</${Empty}>`}</${Card}>
       <${Card} title="Done" sub="latest 50">${done.length ? done.map((t) => html`<${TaskRow} key=${t.id} t=${t} />`) : html`<p class="muted small">Finished tasks appear here.</p>`}</${Card}></div>`}
     ${tab === 'projects' && html`<${Table} rows=${projects} limit=${200} empty=${html`<${Card}><${Empty} icon="folder" title="No projects yet" action=${html`<${Btn} kind="primary" icon="plus" onClick=${newProject}>New project</${Btn}>`}>Track time per project. Give it an hourly rate to turn hours into invoices.</${Empty}></${Card}>`}

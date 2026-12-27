@@ -1,4 +1,4 @@
-import { html, useState, useEffect, Card, Btn, Icon, Banner, Empty, Seg, toastError, get, post, openModal } from '../../core.js';
+import { html, useState, useEffect, Card, Btn, Icon, Banner, Empty, Seg, Loading, Count, toastError, get, post, openModal } from '../../core.js';
 import { money, amt, fmtDate, iso, PRESETS, presetRange, CURS, TrendChart, FLOW, short, ENV_LABEL, readableRate, fmtRate, quotePair } from './fcore.js';
 
 import { InvoiceView } from './invoices.js';
@@ -80,7 +80,7 @@ function KpiCard({ k, F, prevLabel }) {
   const go = () => { const [tab, q] = k.link.split('?'); F.go(tab, Object.fromEntries(new URLSearchParams(q || ''))); };
   return html`<div class=${'card stat kpi kpi-' + k.key} title=${k.method} onClick=${go} role="button" tabindex="0">
     <span class="k"><span class="kpi-i"><${Icon} n=${KPI_ICON[k.key] || 'circle'} cls="sm" /></span>${k.label}</span>
-    <span class=${'v' + (k.key === 'net' && k.value < 0 ? ' bad' : '')}>${money(k.value, k.currency)}</span>
+    <span class=${'v' + (k.key === 'net' && k.value < 0 ? ' bad' : '')}><${Count} v=${money(k.value, k.currency)} /></span>
     ${delta != null ? html`<span class=${'s ' + (good == null ? '' : good ? 'ok' : 'bad')}>${delta === 0 ? 'No change' : (delta > 0 ? '▲ ' : '▼ ') + money(Math.abs(delta), k.currency) + (pctChange != null && isFinite(pctChange) ? ` (${pctChange > 0 ? '+' : ''}${pctChange}%)` : '')} vs ${prevLabel}</span>`
       : html`<span class="s">${k.note || 'As of today'}</span>`}
     ${delta != null && k.note && html`<span class="s warn">${k.note}</span>`}
@@ -101,7 +101,7 @@ export function FinDashboard({ F }) {
   }, [F.env, range[0], range[1], currency, F.tick]);
   const pick = (id) => { setPreset(id); if (id !== 'custom') setRange(presetRange(id)); };
   if (err) return html`<${Banner} kind="bad" title="Couldn't load the dashboard">${err.message}</${Banner}>`;
-  if (!d) return html`<div class="empty"><${Icon} n="refresh-cw" cls="spin" /><p>Loading…</p></div>`;
+  if (!d) return html`<${Loading} />`;
   const empty = d.balances.length === 0 && d.recent.length === 0;
   const days = Math.round((new Date(d.to) - new Date(d.from)) / 864e5) + 1;
   const prevLabel = days === 1 ? 'the day before' : 'the previous ' + days + ' days';

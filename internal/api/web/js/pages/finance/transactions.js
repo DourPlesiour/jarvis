@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useRef, Card, Btn, Icon, Banner, Empty, Table, Modal, Seg, openModal, confirmBox, toast, toastError, get, post, del } from '../../core.js';
+import { html, useState, useEffect, useRef, Card, Btn, Icon, Banner, Empty, Table, Modal, Seg, openModal, confirmBox, toast, toastError, get, post, del, useFlip } from '../../core.js';
 import { money, amt, fmtDate, dl, CURS, ENV_LABEL, AccountSelect, Attachments, AuditList, readableRate, fmtRate, quotePair } from './fcore.js';
 import { TxEditor, TransferEditor } from './editors.js';
 import { InvoiceView } from './invoices.js';
@@ -14,7 +14,7 @@ export function TxView({ F, id, close }) {
   const remove = async () => {
     const what = t.transferId ? 'this transfer (both sides' + (t.kind === 'expense' ? ' and its fee' : '') + ')' : `“${t.title}”`;
     if (await confirmBox({ title: 'Move to Trash?', confirmText: 'Move to Trash', body: html`<p>${what} will be moved to Trash and stop counting in balances and reports. You can restore it from Finance › Settings › Trash.</p>${t.invoiceNumber ? html`<p class="warn">Invoice ${t.invoiceNumber} will show this amount as unpaid again.</p>` : ''}` })) {
-      try { await del('/api/finance/transactions/' + t.id); toast('Moved to Trash', 'ok', 2500); close(true); } catch (e) { toastError(e); }
+      try { await del('/api/finance/transactions/' + t.id); toast('Moved to Trash', 'info', 6000, () => post(`/api/finance/transactions/${t.id}/restore`).then(() => F.refresh()).catch(toastError)); close(true); } catch (e) { toastError(e); }
     }
   };
   const restore = async () => { try { await post(`/api/finance/transactions/${t.id}/restore`); toast('Restored', 'ok'); load(); } catch (e) { toastError(e); } };
@@ -74,6 +74,8 @@ export function Transactions({ F }) {
   const sortBy = (s) => setF((o) => ({ ...o, sort: s, desc: o.sort === s ? !o.desc : s !== 'title' }));
   const th = (s, l, cls = '') => html`<th class=${'sortable ' + cls} onClick=${() => sortBy(s)}>${l}${f.sort === s || (!f.sort && s === 'date') ? (f.desc ? ' ▼' : ' ▲') : ''}</th>`;
   const rows = data ? data.rows : [];
+  const body = useRef(null);
+  useFlip(body, data);
   const pickable = (t) => !t.deletedAt && t.kind !== 'transfer' && !t.transferId && !t.billId;
   const can = rows.filter(pickable), allOn = can.length > 0 && can.every((t) => sel.has(t.id));
   const flip = (id) => { const s = new Set(sel); if (s.has(id)) s.delete(id); else s.add(id); setSel(s); };
@@ -101,10 +103,10 @@ export function Transactions({ F }) {
     ${sel.size > 0 && html`<div class="bulk"><b class="grow">${sel.size} selected</b>${F.env !== 'personal' && html`<${Btn} icon="user" onClick=${() => moveSel('personal')}>Move to Personal</${Btn}>`}${F.env !== 'business' && html`<${Btn} icon="building-2" onClick=${() => moveSel('business')}>Move to Business</${Btn}>`}<${Btn} kind="ghost" onClick=${() => setSel(new Set())}>Clear</${Btn}></div>`}
     ${rows.length === 0 ? html`<${Card}><${Empty} icon="banknote" title=${data ? (f.trash ? 'Trash is empty' : 'No transactions match') : 'Loading…'} action=${!f.trash && html`<div class="row"><${Btn} icon="arrow-down-left" onClick=${() => F.actions.income()}>Add income</${Btn}><${Btn} icon="arrow-up-right" onClick=${() => F.actions.expense()}>Add expense</${Btn}><${Btn} icon="arrow-left-right" onClick=${() => F.actions.transfer()}>Transfer</${Btn}></div>`}></${Empty}></${Card}>`
       : html`<div class="tbl-wrap tall"><table class="tbl"><thead><tr><th style="width:30px"><input type="checkbox" aria-label="Select all" checked=${allOn} disabled=${!can.length} onChange=${() => setSel(allOn ? new Set() : new Set(can.map((t) => t.id)))} /></th>${th('date', 'Date')}${th('title', 'Description')}${th('category', 'Category')}${th('account', 'Account')}<th>Customer / vendor</th>${th('amount', 'Amount', 'num')}<th class="num">In ${data.sumCurrency}</th><th></th></tr></thead>
-        <tbody>${rows.map((t) => {
+        <tbody ref=${body}>${rows.map((t) => {
           const out = t.flow === 'out';
           const conv = t.converted && t.converted[data.sumCurrency];
-          return html`<tr key=${t.id} class=${t.deletedAt ? 'faint' : ''} onDblClick=${() => view(t)}>
+          return html`<tr key=${t.id} data-k=${t.id} class=${t.deletedAt ? 'faint' : ''} onDblClick=${() => view(t)}>
             <td><input type="checkbox" aria-label=${'Select ' + t.title} checked=${sel.has(t.id)} disabled=${!pickable(t)} onChange=${() => flip(t.id)} /></td>
             <td class="nowrap">${fmtDate(t.date)}</td>
             <td><a onClick=${() => view(t)}>${t.title}</a>${t.invoiceNumber && html` <span class="pill info">${t.invoiceNumber}</span>`}${t.recurringId > 0 && html` <span class="pill" title="From a recurring item">↻</span>`}${t.splitId > 0 && html` <span class="pill" title="One part of a shared entry">split</span>`}${t.attachments > 0 && html` <${Icon} n="paperclip" cls="sm faint" />`}${F.env === 'all' && html` <span class="faint tiny">${ENV_LABEL[t.env]}</span>`}</td>

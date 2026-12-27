@@ -35,6 +35,7 @@ type Settings struct {
 	Alerts Alerts `json:"alerts"`
 
 	OfflineMode bool `json:"offlineMode"` // never use the internet
+	Calm        bool `json:"calm"`        // no animations
 
 	// Organizer
 	OrganizerDefaultFolder string `json:"organizerDefaultFolder"`

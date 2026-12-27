@@ -1,5 +1,5 @@
 // Library: prompts, skills, snippets, notes and links you use again and again.
-import { html, useState, useEffect, Page, Card, Btn, Icon, Empty, Modal, Loading, Banner, openModal, confirmBox, copyText, dl, get, post, del, ago, toast, toastError, pickFiles, pickFolder } from '../core.js';
+import { html, useState, useEffect, Page, Card, Btn, Icon, Empty, Modal, Loading, Banner, openModal, confirmBox, copyText, dl, get, post, del, ago, toast, toastError, fly, useFlip, useRef, pickFiles, pickFolder } from '../core.js';
 
 export const KINDS = [
   { id: 'prompt', label: 'Prompt', many: 'Prompts', icon: 'sparkles' }, { id: 'skill', label: 'Skill', many: 'Skills', icon: 'wand-sparkles' },
@@ -40,7 +40,7 @@ function Editor({ item, kind, close }) {
   const remove = async () => {
     const forever = !!v.deletedAt;
     if (forever && !(await confirmBox({ title: 'Delete for good?', danger: true, confirmText: 'Delete', body: `“${v.title}” can't be brought back after this.` }))) return;
-    try { await del('/api/library/' + v.id); toast(forever ? 'Deleted' : 'Moved to Trash', 'ok', 2000); close(true); } catch (e) { toastError(e); }
+    try { await del('/api/library/' + v.id); if (forever) toast('Deleted', 'ok', 2000); else toast('Moved to Trash', 'info', 6000, () => post(`/api/library/${v.id}/restore`).then(() => window.dispatchEvent(new Event('jarvis:changed'))).catch(toastError)); close(true); } catch (e) { toastError(e); }
   };
   const restore = async () => { try { await post(`/api/library/${v.id}/restore`); toast('Restored', 'ok', 2000); close(true); } catch (e) { toastError(e); } };
   const link = v.kind === 'link';
@@ -66,7 +66,11 @@ export function Library() {
   useEffect(() => { const t = setTimeout(load, f.q ? 150 : 0); return () => clearTimeout(t); }, [f]);
   const open = async (id) => { try { const item = await get('/api/library/' + id); if (await openModal(Editor, { item })) load(); } catch (e) { toastError(e); } };
   useEffect(() => { const m = location.hash.match(/[?&]open=(\d+)/); if (m) { history.replaceState(null, '', '#/library'); open(m[1]); } }, []);
-  const add = async () => { if (await openModal(Editor, { kind: f.kind })) load(); };
+  const add = async (kind) => { if (await openModal(Editor, { kind: typeof kind === 'string' ? kind : f.kind })) { fly('library', 'library'); load(); } };
+  useEffect(() => { const c = () => load(); window.addEventListener('jarvis:changed', c); return () => window.removeEventListener('jarvis:changed', c); }, [f]);
+  useEffect(() => { const c = () => { const m = location.hash.match(/^#\/library\?add=([a-z]+)/); if (m) { history.replaceState(null, '', '#/library'); add(m[1]); } }; c(); window.addEventListener('hashchange', c); return () => window.removeEventListener('hashchange', c); }, []);
+  const grid = useRef(null);
+  useFlip(grid, d);
   const imp = async (paths) => {
     if (!paths.length) return;
     try {
@@ -89,13 +93,13 @@ export function Library() {
       <span class="grow"></span>${s.total > 0 && html`<a class="small" href=${dl('/api/library/export')} download>Export all</a>`}</div>
     ${s.tags.length > 0 && html`<div class="chips mb">${s.tags.slice(0, 20).map((t) => html`<button class=${'tag' + (f.tag === t.tag ? ' on' : '')} onClick=${() => setF({ ...f, tag: f.tag === t.tag ? '' : t.tag })}>#${t.tag} <span>${t.count}</span></button>`)}</div>`}
     ${f.trash && html`<${Banner} kind="info">These are in Trash. Open one to restore it.</${Banner}>`}
-    ${d.items.length ? html`<div class="lib">${d.items.map((it) => html`<article class="lib-i" key=${it.id} onClick=${() => open(it.id)}>
+    ${d.items.length ? html`<div class="lib" ref=${grid}>${d.items.map((it) => html`<article class="lib-i" key=${it.id} data-k=${it.id} onClick=${() => open(it.id)}>
         <header><span class="ico"><${Icon} n=${kindOf(it.kind).icon} /></span><b class="grow ellip" title=${it.title}>${it.title}</b>
           <button class=${'star' + (it.favourite ? ' on' : '')} title=${it.favourite ? 'Unpin' : 'Keep at the top'} onClick=${(e) => { e.stopPropagation(); star(it); }}><${Icon} n="star" /></button></header>
         <p>${teaser(it.body)}</p>
         <footer><span class="grow ellip faint small">${it.tags.length ? it.tags.map((t) => '#' + t).join(' ') : kindOf(it.kind).label}${it.uses ? ` · used ${it.uses}×` : ''}</span>
           ${it.kind === 'link' && html`<${Btn} size="sm" icon="external-link" title="Open in your browser" onClick=${(e) => { e.stopPropagation(); post('/api/shell/open', { path: it.body }).catch(() => window.open(it.body, '_blank', 'noopener')); }} />`}
-          <${Btn} size="sm" icon="copy" onClick=${(e) => { e.stopPropagation(); copyItem(it.id, load); }}>Copy</${Btn}></footer></article>`)}</div>`
+          <${Btn} size="sm" icon="copy" onClick=${(e) => { e.stopPropagation(); return copyItem(it.id, load); }}>Copy</${Btn}></footer></article>`)}</div>`
       : html`<${Card}><${Empty} icon="library" title=${s.total || f.trash ? 'Nothing matches' : 'Save your first prompt or skill'} action=${!s.total && html`<div class="row" style="justify-content:center"><${Btn} kind="primary" icon="plus" onClick=${add}>Save something</${Btn}></div>`}>
         ${s.total || f.trash ? 'Try fewer words or another filter.' : 'Write {{topic}} inside a prompt and Jarvis asks for it each time you copy.'}</${Empty}></${Card}>`}
   </${Page}>`;

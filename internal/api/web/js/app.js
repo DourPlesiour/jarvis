@@ -1,5 +1,5 @@
 // Jarvis desktop shell: navigation, theme, global search and routing.
-import { html, render, useState, useEffect, useRef, Icon, Btn, Toasts, Modals, get, post, put, del, setToken, getToken, toastError, toast, confirmBox, setSound, ago } from './core.js';
+import { html, render, useState, useEffect, useRef, Icon, Btn, Toasts, Modals, get, post, put, del, setToken, getToken, toastError, toast, confirmBox, setSound, ago, Glide, fly, setCalm } from './core.js';
 import { Dashboard } from './pages/dashboard.js';
 import { Organizer } from './pages/organizer.js';
 import { Renamer } from './pages/renamer.js';
@@ -91,14 +91,14 @@ function Answer({ a, onDo, onOpen, busy }) {
     ${a.rows && html`<dl>${a.rows.map((r) => html`<dt class="ellip">${r.label}</dt><dd>${r.value}</dd>`)}</dl>`}</div>`;
 }
 
-function Palette({ close }) {
-  const [q, setQ] = useState('');
+function Palette({ close, start = '' }) {
+  const [q, setQ] = useState(start);
   const [hits, setHits] = useState([]);
   const [answer, setAnswer] = useState(null);
   const [busy, setBusy] = useState(false);
   const [i, setI] = useState(0);
   const inp = useRef(null);
-  useEffect(() => { inp.current && inp.current.focus(); }, []);
+  useEffect(() => { if (inp.current) { inp.current.focus(); inp.current.setSelectionRange(start.length, start.length); } }, []);
   useEffect(() => {
     let live = true;
     setAnswer(null); // never leave a button on screen that belongs to older text
@@ -125,7 +125,7 @@ function Palette({ close }) {
         if (!(await confirmBox({ title: 'Add it anyway?', body: e.message, confirmText: 'Add anyway' }))) return;
         await post(d.url, { ...d.body, force: true });
       }
-      toast(d.done, 'ok', 3000); window.dispatchEvent(new Event('jarvis:changed')); close();
+      fly(d.url.includes('/finance') ? 'finance' : 'work', d.url.includes('/finance') ? 'banknote' : 'list-checks'); toast(d.done, 'ok', 3000); window.dispatchEvent(new Event('jarvis:changed')); close();
     } catch (e) { toastError(e); } finally { setBusy(false); }
   };
   const go = async (h) => {
@@ -146,6 +146,22 @@ function Palette({ close }) {
     ${answer && html`<${Answer} a=${answer} busy=${busy} onDo=${act} onOpen=${act} />`}
     ${(hits.length > 0 || !answer) && html`<ul>${hits.length === 0 ? html`<li class="faint">Nothing found. Try “spent 500 on lunch” or “income last month”.</li>` : hits.map((h, k) => html`<li class=${k === i ? 'on' : ''} onMouseEnter=${() => setI(k)} onClick=${() => go(h)}>
       <${Icon} n=${h.icon || iconFor[h.kind] || 'search'} /><div class="grow" style="min-width:0"><div class="ellip">${h.title}</div>${h.detail && html`<div class="faint tiny ellip">${h.detail}</div>`}</div><span class="faint tiny">${h.kind === 'page' ? 'page' : h.kind}</span></li>`)}</ul>`}</div></div>`;
+}
+
+/** The + button opens sideways into the four things you add most. */
+function Add({ onTask }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const f = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !box.current.contains(e.target)) setOpen(false); };
+    window.addEventListener('mousedown', f); window.addEventListener('keydown', f);
+    return () => { window.removeEventListener('mousedown', f); window.removeEventListener('keydown', f); };
+  }, [open]);
+  const go = (f) => () => { setOpen(false); f(); };
+  const items = [['arrow-up-right', 'Expense', () => nav('finance/dashboard?add=expense')], ['arrow-down-left', 'Income', () => nav('finance/dashboard?add=income')], ['list-checks', 'Task', onTask], ['file-text', 'Note', () => nav('library?add=note')]];
+  return html`<div class=${'xadd' + (open ? ' open' : '')} ref=${box}><div class="xadd-l" inert=${!open}><div>${items.map(([ic, l, f]) => html`<${Btn} kind="ghost" icon=${ic} onClick=${go(f)}>${l}</${Btn}>`)}</div></div>
+    <button type="button" class="btn primary icon" aria-expanded=${open} aria-label="Add" title="Add" onClick=${() => setOpen(!open)}><${Icon} n="plus" cls="sm" /></button></div>`;
 }
 
 /** Notifications Jarvis sent while it was open. */
@@ -192,7 +208,7 @@ function App() {
   const loadBoot = async () => {
     try {
       const b = await get('/api/bootstrap');
-      setBoot(b); applyTheme(b.settings.theme); setSound(b.settings.alerts); setCollapsed(!!b.settings.sidebarCollapsed);
+      setBoot(b); applyTheme(b.settings.theme); setSound(b.settings.alerts); setCalm(b.settings.calm); setCollapsed(!!b.settings.sidebarCollapsed);
       for (const n of b.notices || []) toast(n.message, n.level === 'error' ? 'bad' : n.level, 15000);
     } catch (e) { setErr(e); }
   };
@@ -210,9 +226,11 @@ function App() {
     return () => clearInterval(t);
   }, []);
   const P = PAGES.find((p) => p.id === page) || PAGES[0];
+  const spot = useRef({ page, dir: 'fwd' }); // pages slide the way you move through the menu
+  if (spot.current.page !== page) spot.current = { page, dir: PAGES.findIndex((p) => p.id === page) > PAGES.findIndex((p) => p.id === spot.current.page) ? 'fwd' : 'back' };
   useEffect(() => { document.title = P.label + ' — Jarvis'; }, [P]);
   if (err) return html`<div class="content"><div class="banner bad"><${Icon} n="octagon-x" /><div class="grow"><b>Jarvis can't reach its engine</b><p class="muted">${err.message}. Close and reopen Jarvis. If this keeps happening, see the log folder in %LOCALAPPDATA%\\Jarvis\\Logs.</p></div></div></div>`;
-  if (!boot) return html`<div class="empty" style="margin-top:30vh"><${Icon} n="refresh-cw" cls="spin" /><p>Starting Jarvis…</p></div>`;
+  if (!boot) return html`<div class="splash"><img src="/icon-256.png" alt="" /><b>Jarvis</b></div>`;
   const toggleSidebar = async () => {
     const v = !collapsed; setCollapsed(v);
     try { const s = await get('/api/settings'); await put('/api/settings', { ...s, sidebarCollapsed: v }); } catch (_) {}
@@ -230,7 +248,7 @@ function App() {
   return html`<div class=${'shell' + (collapsed ? ' collapsed' : '')}>
     <aside class="sidebar">
       <div class="brand"><img src="/icon.png" alt="" /><div class="txt"><b>Jarvis</b></div></div>
-      <nav class="nav" aria-label="Main">${SECTIONS.map((p) => html`<button class=${sec === p.id ? 'on' : ''} aria-current=${sec === p.id ? 'page' : undefined} title=${p.label} onClick=${() => openSection(p.id)}><${Icon} n=${p.icon} /><span class="lbl">${p.label}</span>${p.id === 'tools' && pending > 0 && html`<span class="badge">${pending}</span>`}</button>`)}</nav>
+      <nav class="nav" aria-label="Main">${SECTIONS.map((p) => html`<button data-nav=${p.id} class=${sec === p.id ? 'on' : ''} aria-current=${sec === p.id ? 'page' : undefined} title=${p.label} onClick=${() => openSection(p.id)}><${Icon} n=${p.icon} /><span class="lbl">${p.label}</span>${p.id === 'tools' && pending > 0 && html`<span class="badge">${pending}</span>`}</button>`)}<${Glide} at=${sec + collapsed} /></nav>
       <div class="side-foot"><${Btn} kind="ghost" icon=${collapsed ? 'panel-left-open' : 'panel-left-close'} title=${collapsed ? 'Expand menu' : 'Collapse menu'} onClick=${toggleSidebar} /></div>
     </aside>
     <div class="main">
@@ -240,13 +258,14 @@ function App() {
         <${TimerChip} nav=${nav} />
         ${!boot.settings.safetyLock && html`<span class="pill warn" title="Permanent Safety Lock is off until Jarvis restarts"><${Icon} n="lock-open" cls="sm" /> Safety Lock off</span>`}
         ${boot.settings.offlineMode && html`<span class="pill info" title="Jarvis never uses the internet"><${Icon} n="shield" cls="sm" /> Offline</span>`}
+        <${Add} onTask=${() => setPalette('task: ')} />
         <${Bell} />
         <${Btn} kind="ghost" icon=${dark ? 'sun' : 'moon'} title=${dark ? 'Light theme' : 'Dark theme'} onClick=${switchTheme} />
       </header>
-      <main class="content">${tabs.length > 0 && html`<nav class="subnav" aria-label=${sec}>${tabs.map((p) => html`<button class=${p.id === page ? 'on' : ''} aria-current=${p.id === page ? 'page' : undefined} onClick=${() => nav(p.id)}><${Icon} n=${p.icon} cls="sm" />${p.label}${p.id === 'transfer' && pending > 0 && html`<span class="badge">${pending}</span>`}</button>`)}</nav>`}
-        <div key=${page}><${P.C} ctx=${ctx} /></div></main>
+      <main class="content">${tabs.length > 0 && html`<nav class="subnav" aria-label=${sec}>${tabs.map((p) => html`<button class=${p.id === page ? 'on' : ''} aria-current=${p.id === page ? 'page' : undefined} onClick=${() => nav(p.id)}><${Icon} n=${p.icon} cls="sm" />${p.label}${p.id === 'transfer' && pending > 0 && html`<span class="badge">${pending}</span>`}</button>`)}<${Glide} at=${page} /></nav>`}
+        <div key=${page} class=${'pg ' + spot.current.dir}><${P.C} ctx=${ctx} /></div></main>
     </div>
-    ${palette && html`<${Palette} close=${() => setPalette(false)} />`}
+    ${palette && html`<${Palette} start=${palette === true ? '' : palette} close=${() => setPalette(false)} />`}
     <${Modals} /><${Toasts} /><${BreakOverlay} />
   </div>`;
 }

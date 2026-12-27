@@ -1,4 +1,4 @@
-import { html, useState, Page, Card, Btn, Icon, Empty, Modal, openModal, confirmBox, PathField, Toggle, useLoad, get, post, del, ago, toast, toastError, base } from '../core.js';
+import { html, useState, Page, Card, Btn, Icon, Empty, Modal, openModal, confirmBox, PathField, Toggle, useLoad, get, post, del, ago, toast, toastError, base, later, useFlip, dragProps, useRef, useEffect } from '../core.js';
 
 const KIND_ICON = { app: 'rocket', folder: 'folder', file: 'file', project: 'video', url: 'link-2' };
 
@@ -25,21 +25,37 @@ export function Launcher() {
   const [q, setQ] = useState('');
   const [sq, setSq] = useState('');
   const launch = async (it) => { try { await post(`/api/launcher/${it.id}/launch`); toast('Opened ' + it.name, 'ok', 2500); reload(); } catch (e) { toastError(e); } };
+  const [ids, setIds] = useState(null); // order while dragging
+  const [hide, setHide] = useState([]);
+  const box = useRef(null), cur = useRef(null);
+  useFlip(box, ids && ids.join());
+  useEffect(() => { setIds(null); }, [data]);
+  const all = (data || []).filter((i) => !hide.includes(i.id));
+  const order = ids ? ids.map((id) => all.find((i) => i.id === id)).filter(Boolean) : all;
+  cur.current = order.map((i) => i.id);
+  const move = (a, b) => { const l = [...cur.current], i = l.indexOf(a), j = l.indexOf(b); if (i < 0 || j < 0 || (order.find((x) => x.id === a).group || '') !== (order.find((x) => x.id === b).group || '')) return; l.splice(j, 0, l.splice(i, 1)[0]); setIds(l); };
+  const drop = () => post('/api/launcher/order', { ids: cur.current }).catch(toastError);
+  const keys = (it, list) => (e) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === 'Enter') launch(it);
+    const k = list.indexOf(it), to = e.ctrlKey && (e.key === 'ArrowLeft' ? list[k - 1] : e.key === 'ArrowRight' ? list[k + 1] : null);
+    if (to) { e.preventDefault(); move(it.id, to.id); setTimeout(drop); }
+  };
   const edit = async (it) => { if (await openModal(Editor, { item: it })) { reload(); sug.reload(); } };
-  const remove = async (it) => { if (await confirmBox({ title: 'Remove shortcut?', body: `“${it.name}” will be removed from Quick Launcher. The ${it.kind} itself isn't touched.`, confirmText: 'Remove' })) { await del('/api/launcher/' + it.id).catch(toastError); reload(); sug.reload(); } };
+  const remove = (it) => { setHide((h) => [...h, it.id]); later(`Removed “${it.name}”`, async () => { await del('/api/launcher/' + it.id); reload(); sug.reload(); }, () => setHide((h) => h.filter((x) => x !== it.id))); };
   const add = async (s) => { try { await post('/api/launcher', { kind: s.kind, name: s.name, target: s.target, pinned: false }); toast('Added ' + s.name, 'ok', 2000); reload(); sug.reload(); } catch (e) { toastError(e); } };
-  const items = (data || []).filter((i) => !q || (i.name + i.target + i.group).toLowerCase().includes(q.toLowerCase()));
+  const items = order.filter((i) => !q || (i.name + i.target + i.group).toLowerCase().includes(q.toLowerCase()));
   const groups = [...new Set(items.map((i) => i.group || ''))].sort();
   const suggestions = (sug.data || []).filter((s) => !sq || s.name.toLowerCase().includes(sq.toLowerCase())).slice(0, 60);
-  return html`<${Page} title="Quick Launcher" sub="Your favourite apps, folders, projects and links — one click away. Pinned items also appear on the dashboard."
+  return html`<${Page} title="Quick Launcher" sub="Your favourite apps, folders, projects and links — one click away. Drag to reorder. Pinned items also appear on the dashboard."
     actions=${html`<input class="inp" style="width:220px" placeholder="Search shortcuts" value=${q} onInput=${(e) => setQ(e.target.value)} /><${Btn} kind="primary" icon="plus" onClick=${() => edit(null)}>Add shortcut</${Btn}>`}>
-    ${items.length ? groups.map((g) => html`<div class="section-t">${g || (groups.length > 1 ? 'Ungrouped' : 'Shortcuts')}</div><div class="tiles">${items.filter((i) => (i.group || '') === g).map((it) => html`
-      <div class="tile" onClick=${() => launch(it)} title=${it.target}>
+    <div ref=${box}>${items.length ? groups.map((g) => html`<div class="section-t">${g || (groups.length > 1 ? 'Ungrouped' : 'Shortcuts')}</div><div class="tiles">${items.filter((i) => (i.group || '') === g).map((it, _, list) => html`
+      <div class="tile" key=${it.id} data-k=${it.id} role="button" tabindex="0" aria-label=${it.name + '. Enter opens it, Ctrl and an arrow key moves it.'} onKeyDown=${keys(it, list)} ...${q ? {} : dragProps(it.id, { onMove: move, onDrop: drop })} onClick=${() => launch(it)} title=${it.target}>
         <div class="row"><div class="icon-box"><${Icon} n=${KIND_ICON[it.kind] || 'file'} /></div><div class="grow" style="min-width:0"><div class="ttl ellip">${it.name}</div><div class="sub ellip">${it.kind === 'url' ? it.target : base(it.target)}</div></div></div>
         <div class="row tiny faint">${it.pinned && html`<${Icon} n="pin" cls="sm" />`}${!it.exists ? html`<span class="pill bad">missing</span>` : it.launchCount ? `Opened ${it.launchCount}× · ${ago(it.lastLaunched)}` : 'Not opened yet'}</div>
         <div class="ops" onClick=${(e) => e.stopPropagation()}><${Btn} size="sm" kind="ghost" icon="settings" title="Edit" onClick=${() => edit(it)} /><${Btn} size="sm" kind="ghost" icon="x" title="Remove" onClick=${() => remove(it)} /></div>
       </div>`)}</div>`)
-      : html`<${Card}><${Empty} icon="zap" title=${q ? 'No matches' : 'No shortcuts yet'} action=${html`<${Btn} kind="primary" icon="plus" onClick=${() => edit(null)}>Add shortcut</${Btn}>`}>Add apps like Premiere Pro, your project folders, or a project file you open every day.</${Empty}></${Card}>`}
+      : html`<${Card}><${Empty} icon="zap" title=${q ? 'No matches' : 'No shortcuts yet'} action=${html`<${Btn} kind="primary" icon="plus" onClick=${() => edit(null)}>Add shortcut</${Btn}>`}>Add apps like Premiere Pro, your project folders, or a project file you open every day.</${Empty}></${Card}>`}</div>
     <${Card} cls="mt" title="Suggestions" sub="from your Start menu and personal folders" right=${html`<input class="inp" style="width:200px" placeholder="Filter suggestions" value=${sq} onInput=${(e) => setSq(e.target.value)} />`}>
       ${suggestions.length ? html`<div class="tiles">${suggestions.map((s) => html`<div class="tile" onClick=${() => add(s)} title=${s.target}><div class="row"><div class="icon-box"><${Icon} n=${KIND_ICON[s.kind]} /></div><div class="grow" style="min-width:0"><div class="ttl ellip">${s.name}</div><div class="sub">${s.source}</div></div><${Icon} n="plus" cls="sm faint" /></div></div>`)}</div>`
         : html`<p class="muted">No more suggestions.</p>`}

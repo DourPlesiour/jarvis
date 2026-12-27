@@ -1,4 +1,4 @@
-import { html, useState, useEffect, Page, Card, Btn, Icon, Banner, Toggle, PathField, Seg, confirmBox, useLoad, get, post, put, toast, toastError, reveal, pickFolder, ago, sound, setSound } from '../core.js';
+import { html, useState, useEffect, Loading, Page, Card, Btn, Icon, Banner, Toggle, PathField, Seg, confirmBox, useLoad, get, post, put, toast, toastError, reveal, pickFolder, ago, sound, setSound, setCalm } from '../core.js';
 
 export function Settings({ ctx }) {
   const [s, setS] = useState(null);
@@ -7,7 +7,7 @@ export function Settings({ ctx }) {
   const [busy, setBusy] = useState(false);
   const [net, setNet] = useState(null);
   useEffect(() => { get('/api/settings').then(setS).catch(toastError); get('/api/db/check').then(setDb).catch(() => {}); get('/api/privacy/log').then(setNet).catch(() => {}); }, []);
-  if (!s) return null;
+  if (!s) return html`<${Loading} />`;
   const u = (k, v) => { setS({ ...s, [k]: v }); setDirty(true); if (k === 'theme') ctx.applyTheme(v); };
   const n = (k) => (e) => u(k, Number(e.target.value));
   const save = async () => {
@@ -21,6 +21,7 @@ export function Settings({ ctx }) {
     <div class="grid g2">
       <${Card} title="Look and sound">
         <div class="row"><span class="grow">Theme</span><${Seg} value=${s.theme} onChange=${(v) => u('theme', v)} options=${[{ id: 'system', label: 'Follow Windows' }, { id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }]} /></div>
+        <hr class="sep" /><${Toggle} label="Smooth animations" checked=${!s.calm} onChange=${(v) => { u('calm', !v); setCalm(!v); }} />
         <hr class="sep" /><${Toggle} label="Play soft sounds for messages and breaks" checked=${s.alerts.sounds} onChange=${(v) => { const a = { ...s.alerts, sounds: v }; u('alerts', a); setSound(a); }} />
         <div class="row mt"><${Icon} n="volume-2" cls="faint" /><input class="grow" type="range" min="1" max="100" aria-label="Volume" disabled=${!s.alerts.sounds} value=${s.alerts.volume} onInput=${(e) => { const a = { ...s.alerts, volume: Number(e.target.value) }; u('alerts', a); setSound(a); }} /><${Btn} size="sm" disabled=${!s.alerts.sounds} onClick=${() => sound('ok')}>Try it</${Btn}></div>
         <p class="small muted mt">Eye breaks and reminders are in <a onClick=${() => ctx.nav('breaks')}>Tools, Breaks</a>.</p>

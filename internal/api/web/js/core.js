@@ -2,9 +2,10 @@
 import { h, render, Fragment } from '../vendor/preact.js';
 import { useState, useEffect, useRef, useCallback, useMemo } from '../vendor/hooks.js';
 import htm from '../vendor/htm.js';
+import { useGlide, useCount, useFlip, growFrom, fly, setCalm, dragProps } from './motion.js';
 
 export const html = htm.bind(h);
-export { h, render, Fragment, useState, useEffect, useRef, useCallback, useMemo };
+export { h, render, Fragment, useState, useEffect, useRef, useCallback, useMemo, useFlip, fly, setCalm, dragProps };
 
 // ---------------------------------------------------------------- API
 let token = '';
@@ -140,30 +141,49 @@ export function sound(kind) {
 // ---------------------------------------------------------------- toasts
 const toastSubs = new Set();
 let toastList = [];
-export function toast(text, kind = 'info', ms = 5000) {
-  const t = { id: Math.random(), text, kind };
+const tally = { ok: 0, bad: 0 }; // lets a button know whether its work went well
+const showToasts = () => toastSubs.forEach((f) => f([...toastList]));
+function dropToast(t) {
+  if (t.gone) return;
+  t.gone = true; showToasts();
+  setTimeout(() => { toastList = toastList.filter((x) => x !== t); showToasts(); }, 200);
+}
+/** Shows a message. With undo, it carries an Undo button and a line that runs out. */
+export function toast(text, kind = 'info', ms = 5000, undo) {
+  const t = { id: Math.random(), text, kind, ms, undo };
+  if (kind in tally) tally[kind]++;
   toastList = [...toastList.slice(-4), t];
-  sound(kind);
-  toastSubs.forEach((f) => f(toastList));
-  setTimeout(() => { toastList = toastList.filter((x) => x !== t); toastSubs.forEach((f) => f(toastList)); }, ms);
+  sound(kind); showToasts();
+  setTimeout(() => dropToast(t), ms);
+  return t;
+}
+/** Does something only after a few seconds, so Undo simply means "don't". If
+    Jarvis closes first, nothing happens and nothing is lost. */
+export function later(text, commit, back) {
+  const id = setTimeout(() => commit().catch((e) => { toastError(e); back(); }), 6000);
+  toast(text, 'info', 6000, () => { clearTimeout(id); back(); });
 }
 export const toastError = (e) => { if (!e || e.cancelled) return; toast(e.message || String(e), 'bad', 8000); };
 export function Toasts() {
   const [list, setList] = useState(toastList);
   useEffect(() => { toastSubs.add(setList); return () => toastSubs.delete(setList); }, []);
   const icon = { ok: 'circle-check', bad: 'circle-alert', warn: 'triangle-alert', info: 'info' };
-  return html`<div class="toasts" role="status" aria-live="polite">${list.map((t) => html`<div key=${t.id} class=${'toast ' + t.kind}><${Icon} n=${icon[t.kind] || 'info'} /><div class="grow">${t.text}</div></div>`)}</div>`;
+  return html`<div class="toasts" role="status" aria-live="polite">${list.map((t) => html`<div key=${t.id} class=${'toast ' + t.kind + (t.gone ? ' gone' : '')}><${Icon} n=${icon[t.kind] || 'info'} /><div class="grow">${t.text}</div>
+    ${t.undo && html`<${Btn} size="sm" icon="undo-2" onClick=${() => { if (!t.gone) { t.undo(); dropToast(t); } }}>Undo</${Btn}><i class="drain" style=${{ animationDuration: t.ms + 'ms' }}></i>`}</div>`)}</div>`;
 }
 
 // ---------------------------------------------------------------- modal / confirm
 const modalSubs = new Set();
 let modalStack = [];
 function pushModal(m) { modalStack = [...modalStack, m]; modalSubs.forEach((f) => f(modalStack)); }
-function popModal(m) { modalStack = modalStack.filter((x) => x !== m); modalSubs.forEach((f) => f(modalStack)); }
+function popModal(m) { // fades out, then leaves
+  m.leaving = true; modalStack = [...modalStack]; modalSubs.forEach((f) => f(modalStack));
+  setTimeout(() => { modalStack = modalStack.filter((x) => x !== m); modalSubs.forEach((f) => f(modalStack)); }, 150);
+}
 export function Modals() {
   const [list, setList] = useState(modalStack);
   useEffect(() => { modalSubs.add(setList); return () => modalSubs.delete(setList); }, []);
-  return html`${list.map((m) => html`<${m.Comp} key=${m.id} ...${m.props} close=${(v) => { popModal(m); m.resolve(v); }} />`)}`;
+  return html`${list.map((m) => html`<div key=${m.id} class=${m.leaving ? 'leaving' : ''}><${m.Comp} ...${m.props} close=${(v) => { if (m.leaving) return; popModal(m); m.resolve(v); }} /></div>`)}`;
 }
 /** Opens a component as a modal; resolves with the value passed to close(). */
 export function openModal(Comp, props = {}) {
@@ -171,13 +191,16 @@ export function openModal(Comp, props = {}) {
 }
 
 export function Modal({ title, icon, children, footer, wide, close }) {
+  const box = useRef(null);
   useEffect(() => {
-    const k = (e) => { if (e.key === 'Escape') close(undefined); };
+    growFrom(box.current);
+    const top = () => [...document.querySelectorAll('div:not(.leaving) > .overlay')].pop();
+    const k = (e) => { if (e.key === 'Escape' && box.current && box.current.parentElement === top()) close(undefined); };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, []);
   return html`<div class="overlay" onMouseDown=${(e) => { if (e.target === e.currentTarget) close(undefined); }}>
-    <div class=${'modal' + (wide ? ' wide' : '')} role="dialog" aria-modal="true">
+    <div ref=${box} class=${'modal' + (wide ? ' wide' : '')} role="dialog" aria-modal="true">
       <div class="modal-h">${icon && html`<${Icon} n=${icon} cls="lg" />`}<h3>${title}</h3></div>
       <div class="modal-b">${children}</div>
       ${footer && html`<div class="modal-f">${footer}</div>`}
@@ -201,11 +224,23 @@ function ConfirmDialog({ title, body, details, confirmText = 'Continue', cancelT
 export const confirmBox = (opts) => openModal(ConfirmDialog, opts).then((v) => v === true);
 
 // ---------------------------------------------------------------- components
+/** Icons turn into each other: when the name changes the new one pops in. */
 export function Icon({ n, cls = '', title }) {
-  return html`<svg class=${'i ' + cls} aria-hidden=${title ? undefined : 'true'}>${title && html`<title>${title}</title>`}<use href=${'/icons.svg#i-' + n} /></svg>`;
+  const first = useRef(n), swap = first.current !== n;
+  if (swap) first.current = null;
+  return html`<svg key=${n} class=${'i ' + cls + (swap ? ' swap' : '')} aria-hidden=${title ? undefined : 'true'}>${title && html`<title>${title}</title>`}<use href=${'/icons.svg#i-' + n} /></svg>`;
 }
 export function Btn({ icon, children, kind = '', size = '', onClick, disabled, title, busy, type = 'button' }) {
-  return html`<button type=${type} class=${['btn', kind, size, !children && icon ? 'icon' : ''].filter(Boolean).join(' ')} onClick=${onClick} disabled=${disabled || busy} title=${title}>
+  // after a successful save, send or copy the icon turns into a tick for a moment
+  const [done, setDone] = useState(false);
+  const live = useRef(true);
+  useEffect(() => () => { live.current = false; }, []);
+  const click = onClick && ((e) => {
+    const { ok, bad } = tally, r = onClick(e);
+    if (r && r.then) r.then(() => { if (live.current && tally.ok > ok && tally.bad === bad) { setDone(true); setTimeout(() => live.current && setDone(false), 1300); } }, () => {});
+  });
+  if (done) icon = 'check';
+  return html`<button type=${type} class=${['btn', kind, size, !children && icon ? 'icon' : '', done ? 'done' : ''].filter(Boolean).join(' ')} onClick=${click} disabled=${disabled || busy} title=${title}>
     ${busy ? html`<${Icon} n="refresh-cw" cls="spin sm" />` : icon && html`<${Icon} n=${icon} cls="sm" />`}${children}</button>`;
 }
 export function Page({ title, sub, actions, children }) {
@@ -225,8 +260,12 @@ export function Toggle({ checked, onChange, disabled, label }) {
   const sw = html`<span class="switch"><input type="checkbox" checked=${!!checked} disabled=${disabled} onChange=${(e) => onChange(e.target.checked)} /><i onClick=${(e) => { if (!disabled) { e.preventDefault(); onChange(!checked); } }}></i></span>`;
   return label ? html`<label class="chk">${sw}<span>${label}</span></label>` : sw;
 }
+/** Marker that slides to the chosen button of its row. */
+export function Glide() { const r = useRef(null); useGlide(r); return html`<i class="glide" ref=${r} aria-hidden="true"></i>`; }
+/** A figure that counts up to its value. */
+export function Count({ v }) { return useCount(v); }
 export function Tabs({ tabs, value, onChange }) {
-  return html`<div class="tabs" role="tablist">${tabs.map((t) => html`<button role="tab" class=${value === t.id ? 'on' : ''} onClick=${() => onChange(t.id)}>${t.icon && html`<${Icon} n=${t.icon} cls="sm" />`}${t.label}${t.count != null && html`<span class="pill">${t.count}</span>`}</button>`)}</div>`;
+  return html`<div class="tabs" role="tablist">${tabs.map((t) => html`<button role="tab" class=${value === t.id ? 'on' : ''} onClick=${() => onChange(t.id)}>${t.icon && html`<${Icon} n=${t.icon} cls="sm" />`}${t.label}${t.count != null && html`<span class="pill">${t.count}</span>`}</button>`)}<${Glide} at=${value} /></div>`;
 }
 /** A button that opens a small list of actions. */
 export function Menu({ label, icon, kind = '', items, title }) {
@@ -242,14 +281,14 @@ export function Menu({ label, icon, kind = '', items, title }) {
     ${open && html`<div class="menu-l" role="menu">${items.map((it) => html`<button type="button" role="menuitem" onClick=${() => { setOpen(false); it.do(); }}><${Icon} n=${it.icon} />${it.label}</button>`)}</div>`}</div>`;
 }
 export function Seg({ options, value, onChange }) {
-  return html`<div class="seg">${options.map((o) => html`<button class=${value === o.id ? 'on' : ''} onClick=${() => onChange(o.id)}>${o.label}</button>`)}</div>`;
+  return html`<div class="seg">${options.map((o) => html`<button class=${value === o.id ? 'on' : ''} aria-pressed=${value === o.id} onClick=${() => onChange(o.id)}>${o.label}</button>`)}<${Glide} at=${value} /></div>`;
 }
 export function Bar({ value, max = 100, kind, thick }) {
   const p = max ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   return html`<div class=${'bar' + (kind ? ' ' + kind : '') + (thick ? ' thick' : '')}><i style=${{ width: p + '%' }}></i></div>`;
 }
 export function Stat({ k, v, s, icon }) {
-  return html`<div class="card stat"><span class="k">${icon && html`<${Icon} n=${icon} cls="sm" />`}${k}</span><span class="v">${v}</span>${s && html`<span class="s">${s}</span>`}</div>`;
+  return html`<div class="card stat"><span class="k">${icon && html`<${Icon} n=${icon} cls="sm" />`}${k}</span><span class="v">${typeof v === 'string' || typeof v === 'number' ? html`<${Count} v=${v} />` : v}</span>${s && html`<span class="s">${s}</span>`}</div>`;
 }
 export function LevelPill({ level, text }) {
   const names = { 1: 'L1 Critical', 2: 'L2 Program', 3: 'L3 Personal', 4: 'L4 Unknown' };
@@ -309,6 +348,8 @@ export function Table({ cols, rows, rowKey = (r, i) => r.id ?? i, sel, onSel, em
     const val = c.sortVal || ((r) => r[c.key]);
     return [...rows].sort((a, b) => { const x = val(a), y = val(b); return (x > y ? 1 : x < y ? -1 : 0) * sort.dir; });
   }, [rows, sort]);
+  const bodyRef = useRef(null);
+  useFlip(bodyRef, sort);
   if (!rows.length) return empty || html`<div class="empty"><p>Nothing to show.</p></div>`;
   const allSel = sel && rows.length > 0 && rows.every((r, i) => sel.has(rowKey(r, i)));
   const toggleAll = () => { const s = new Set(sel); rows.forEach((r, i) => (allSel ? s.delete(rowKey(r, i)) : s.add(rowKey(r, i)))); onSel(s); };
@@ -321,14 +362,14 @@ export function Table({ cols, rows, rowKey = (r, i) => r.id ?? i, sel, onSel, em
       const g = group(r);
       if (g && g !== lastGroup) { body.push(html`<tr class="group" key=${'g' + g + i}><td colspan=${cols.length + (sel ? 1 : 0)}>${g}</td></tr>`); lastGroup = g; }
     }
-    body.push(html`<tr key=${k} class=${(sel && sel.has(k) ? 'sel ' : '') + (rowClass ? rowClass(r) : '')}>
+    body.push(html`<tr key=${k} data-k=${k} class=${(sel && sel.has(k) ? 'sel ' : '') + (rowClass ? rowClass(r) : '')}>
       ${sel && html`<td style="width:28px"><input type="checkbox" checked=${sel.has(k)} disabled=${r._noSel} onChange=${() => toggle(k)} /></td>`}
       ${cols.map((c) => html`<td class=${c.cls || ''} style=${c.width ? { width: c.width } : null} title=${c.title ? c.title(r) : undefined}>${c.render ? c.render(r) : r[c.key]}</td>`)}</tr>`);
   });
   return html`<div class=${'tbl-wrap' + (tall ? ' tall' : '')}><table class="tbl"><thead><tr>
       ${sel && html`<th style="width:28px"><input type="checkbox" checked=${allSel} onChange=${toggleAll} /></th>`}
       ${cols.map((c) => html`<th class=${(c.cls || '').replace('path', '') + (c.sort !== false && c.key ? ' sortable' : '')} onClick=${() => c.key && c.sort !== false && setSort((s) => ({ key: c.key, dir: s && s.key === c.key ? -s.dir : (c.desc ? -1 : 1) }))}>${c.label}${sort && sort.key === c.key ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`)}
-    </tr></thead><tbody>${body}</tbody></table>
+    </tr></thead><tbody ref=${bodyRef}>${body}</tbody></table>
     ${sorted.length > shown && html`<div class="more"><${Btn} size="sm" onClick=${() => setShown(shown + 1000)}>Show ${num(Math.min(1000, sorted.length - shown))} more of ${num(sorted.length - shown)}</${Btn}></div>`}</div>`;
 }
 
@@ -352,7 +393,11 @@ export function useLoad(fn, deps = []) {
   return { data, err, loading, reload, setData };
 }
 
-export function Loading() { return html`<div class="empty"><${Icon} n="refresh-cw" cls="spin" /><p>Loading…</p></div>`; }
+/** Grey shapes where the page will be, instead of a blank screen. */
+export function Loading({ rows }) {
+  if (rows) return html`<div class="skel" role="status" aria-label="Loading">${Array.from({ length: rows }, (_, i) => html`<i style=${{ width: [92, 74, 84, 62, 78][i % 5] + '%' }}></i>`)}</div>`;
+  return html`<div class="skel page" role="status" aria-label="Loading"><i class="t"></i><div class="kpi-row">${[1, 2, 3, 4].map(() => html`<b></b>`)}</div><div class="grid g3"><b class="big span2"></b><b class="big"></b></div></div>`;
+}
 export function ErrorBox({ err, retry }) { return html`<${Banner} kind="bad" title="Something went wrong" actions=${retry && html`<${Btn} onClick=${retry}>Retry</${Btn}>`}>${err && err.message}</${Banner}>`; }
 
 /** Asks for Level 2 / Level 4 acknowledgement when needed. */

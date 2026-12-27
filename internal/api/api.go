@@ -795,6 +795,15 @@ func (s *Server) routes() http.Handler {
 		}
 		return res, nil
 	})
+	H("POST /api/launcher/order", func(w http.ResponseWriter, r *http.Request) (any, error) {
+		var in struct {
+			IDs []int64 `json:"ids"`
+		}
+		if err := decode(r, &in); err != nil {
+			return nil, err
+		}
+		return nil, s.A.Launcher.Reorder(in.IDs)
+	})
 	H("DELETE /api/launcher/{id}", func(w http.ResponseWriter, r *http.Request) (any, error) { return nil, s.A.Launcher.Delete(idParam(r)) })
 	H("POST /api/launcher/{id}/launch", func(w http.ResponseWriter, r *http.Request) (any, error) {
 		if err := s.A.Launcher.Launch(idParam(r)); err != nil {

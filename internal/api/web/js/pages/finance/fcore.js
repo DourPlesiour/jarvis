@@ -225,11 +225,13 @@ export function Attachments({ owner, id, list, reload }) {
     } catch (e) { toastError(e); } finally { setBusy(false); if (inp.current) inp.current.value = ''; }
   };
   const remove = async (a) => { if (await confirmBox({ title: 'Remove attachment?', body: `“${a.fileName}” will be removed from this record. It stays in your backups.`, confirmText: 'Remove' })) { await api('DELETE', '/api/finance/attachments/' + a.id).catch(toastError); reload(); } };
-  return html`<div>
+  const [over, setOver] = useState(false);
+  return html`<div class=${'dropz' + (over ? ' over' : '')} onDragOver=${(e) => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); setOver(true); } }} onDragLeave=${() => setOver(false)}
+      onDrop=${(e) => { setOver(false); if (e.dataTransfer.files.length) { e.preventDefault(); upload([...e.dataTransfer.files]); } }}>
     <ul class="list">${(list || []).map((a) => html`<li><${Icon} n=${a.mime === 'application/pdf' ? 'file-text' : 'image'} cls="sm faint" />
       <a class="grow ellip" href=${dl('/api/finance/attachments/' + a.id + '/raw')} target="_blank" rel="noopener">${a.fileName}</a><span class="faint small">${Math.max(1, Math.round(a.size / 1024))} KB</span>
       <${Btn} size="sm" kind="ghost" icon="x" title="Remove" onClick=${() => remove(a)} /></li>`)}</ul>
-    ${(!list || !list.length) && html`<p class="muted small">No receipts or documents attached.</p>`}
+    ${(!list || !list.length) && html`<p class="muted small">No receipts yet. Drop a picture or PDF here.</p>`}
     <input ref=${inp} type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp,application/pdf" style="display:none" onChange=${(e) => e.target.files.length && upload([...e.target.files])} />
     <${Btn} size="sm" icon="paperclip" busy=${busy} onClick=${() => inp.current.click()}>Attach receipt or PDF</${Btn}>
   </div>`;

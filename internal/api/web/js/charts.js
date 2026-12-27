@@ -1,5 +1,5 @@
 // Charts: hand-made SVG, offline, readable in light and dark.
-import { html, useState } from './core.js';
+import { html, useState, Count } from './core.js';
 
 const TAU = Math.PI * 2;
 export const slot = (i) => `var(--c${(i % 8) + 1})`;
@@ -29,7 +29,7 @@ export function Donut({ rows, format, label = 'Total', max = 6, onPick }) {
   });
   const cur = at >= 0 ? list[at] : null;
   return html`<div class="donut"><div class="pie"><svg viewBox="0 0 100 100" role="img" aria-label=${list.map((r) => `${r.name} ${pct(r.value)}`).join(', ')}><g transform="rotate(-90 50 50)">${arcs}</g></svg>
-      <div class="mid"><span class="ellip">${cur ? cur.name : label}</span><b>${format(cur ? cur.value : total, true)}</b>${cur && html`<span>${pct(cur.value)}</span>`}</div></div>
+      <div class="mid"><span class="ellip">${cur ? cur.name : label}</span><b><${Count} v=${format(cur ? cur.value : total, true)} /></b>${cur && html`<span>${pct(cur.value)}</span>`}</div></div>
     <ul class="keys">${list.map((r, i) => html`<li class=${(onPick && !r.other ? 'click ' : '') + (at === i ? 'on' : '')} onMouseEnter=${() => setAt(i)} onMouseLeave=${() => setAt(-1)} onClick=${() => onPick && !r.other && onPick(r)}>
       <i style=${{ background: r.color }}></i><span class="grow ellip" title=${r.name}>${r.name}</span><span class="faint">${pct(r.value)}</span><b>${format(r.value)}</b></li>`)}</ul></div>`;
 }

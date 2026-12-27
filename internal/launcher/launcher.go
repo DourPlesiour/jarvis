@@ -35,9 +35,9 @@ type Launcher struct {
 	DB *store.DB
 }
 
-// List returns all items, pinned first then by use.
+// List returns items in the order you dragged them into, then new ones by pin and use.
 func (l *Launcher) List() ([]Item, error) {
-	rows, err := l.DB.Query(`SELECT id,kind,name,target,args,open_with,group_name,pinned,sort_order,launch_count,COALESCE(last_launched_at,'') FROM launcher_items ORDER BY pinned DESC, sort_order, launch_count DESC, name COLLATE NOCASE`)
+	rows, err := l.DB.Query(`SELECT id,kind,name,target,args,open_with,group_name,pinned,sort_order,launch_count,COALESCE(last_launched_at,'') FROM launcher_items ORDER BY sort_order=0, sort_order, pinned DESC, launch_count DESC, name COLLATE NOCASE`)
 	if err != nil {
 		return nil, err
 	}
@@ -93,6 +93,16 @@ func (l *Launcher) Save(it Item) (Item, error) {
 	_, err := l.DB.Exec(`UPDATE launcher_items SET kind=?,name=?,target=?,args=?,open_with=?,group_name=?,pinned=?,sort_order=? WHERE id=?`,
 		it.Kind, it.Name, it.Target, it.Args, it.OpenWith, it.Group, store.BoolInt(it.Pinned), it.SortOrder, it.ID)
 	return it, err
+}
+
+// Reorder stores the order chosen by dragging.
+func (l *Launcher) Reorder(ids []int64) error {
+	for i, id := range ids {
+		if _, err := l.DB.Exec(`UPDATE launcher_items SET sort_order=? WHERE id=?`, i+1, id); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func guessKind(t string) string {
