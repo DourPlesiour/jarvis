@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Jarvis Setup</title>
+<style>
+@font-face { font-family: Inter; src: url(data:font/woff2;base64,{{INTER}}) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: Ubuntu; src: url(data:font/woff2;base64,{{UBUNTU}}) format("woff2"); font-weight: 500; }
+/* three colours, the same as in Jarvis */
+:root { color-scheme: light; --ink: #0f1d3a; --paper: #ffffff; --pop: #1f6fd6;
+  --bg: var(--paper); --text: var(--ink); --soft: color-mix(in srgb, var(--ink) 66%, var(--paper)); --line: color-mix(in srgb, var(--ink) 13%, var(--paper)); --tint: color-mix(in srgb, var(--pop) 8%, var(--paper)); --on: var(--paper); }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --ink: #0b1426; --paper: #ecf2fc; --pop: #62aaff;
+  --bg: var(--ink); --text: var(--paper); --soft: color-mix(in srgb, var(--paper) 70%, var(--ink)); --line: color-mix(in srgb, var(--paper) 17%, var(--ink)); --tint: color-mix(in srgb, var(--pop) 13%, var(--ink)); --on: var(--ink); } }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { font: 14px/1.5 Inter, "Segoe UI", sans-serif; font-feature-settings: "zero" 1, "tnum" 1; background: var(--bg); color: var(--text); display: flex; user-select: none; cursor: default; }
+h1 { font: 500 27px/1.2 Ubuntu, sans-serif; letter-spacing: -.4px; margin: 0 0 8px; text-wrap: balance; }
+p { margin: 0; color: var(--soft); }
+aside { width: 270px; flex: none; margin: 12px 0 12px 12px; border-radius: 20px; padding: 26px 24px; color: #fff; display: flex; flex-direction: column;
+  background: radial-gradient(120% 70% at 10% 0%, color-mix(in srgb, #1f6fd6 82%, #fff), transparent 70%), linear-gradient(165deg, #1f6fd6, color-mix(in srgb, #1f6fd6 55%, #0f1d3a)); }
+.brand { display: flex; gap: 12px; align-items: center; margin-bottom: 38px; } .brand img { width: 44px; height: 44px; border-radius: 12px; box-shadow: 0 6px 18px color-mix(in srgb, #0f1d3a 35%, transparent); }
+.brand b { font: 500 19px/1.2 Ubuntu, sans-serif; display: block; } .brand span { font-size: 13px; opacity: .88; }
+ol { list-style: none; margin: 0; padding: 0; } ol li { display: flex; gap: 13px; align-items: center; height: 50px; position: relative; opacity: .72; transition: opacity .3s; } ol li.on, ol li.ok { opacity: 1; } ol li.on { font-weight: 600; }
+ol i { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, #fff 55%, transparent); display: grid; place-items: center; font: 600 12.5px/1 Inter; font-style: normal; flex: none; transition: background .3s, color .3s, border-color .3s; }
+ol .on i, ol .ok i { background: #fff; color: #1f6fd6; border-color: #fff; }
+ol li + li::before { content: ""; position: absolute; left: 13.5px; top: -11px; width: 1.5px; height: 22px; background: color-mix(in srgb, #fff 40%, transparent); }
+aside footer { margin-top: auto; font-size: 12.5px; opacity: .85; }
+main { flex: 1; position: relative; }
+section { position: absolute; inset: 0; padding: 46px 42px 28px; display: flex; flex-direction: column; opacity: 0; visibility: hidden; transform: translateX(26px); transition: opacity .26s, transform .34s cubic-bezier(.2,.8,.2,1), visibility 0s .3s; }
+section.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; } section.was { transform: translateX(-26px); }
+.pick { display: flex; flex-direction: column; gap: 12px; margin-top: 26px; }
+.card { display: flex; gap: 16px; align-items: center; text-align: left; width: 100%; padding: 17px 18px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--bg); color: inherit; font: inherit; cursor: pointer; transition: border-color .15s, background .15s, transform .12s, box-shadow .2s; }
+.card:hover { border-color: var(--pop); background: var(--tint); box-shadow: 0 10px 26px color-mix(in srgb, var(--pop) 14%, transparent); } .card:active { transform: scale(.985); }
+.card b { display: block; font-size: 15px; } .card small { color: var(--soft); font-size: 13px; display: block; overflow-wrap: anywhere; } .card .go { margin-left: auto; color: var(--pop); }
+.ico { width: 42px; height: 42px; border-radius: 12px; background: var(--tint); color: var(--pop); display: grid; place-items: center; flex: none; } .card.main .ico { background: var(--pop); color: var(--on); }
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.row { display: flex; gap: 10px; align-items: center; } .end { margin-top: auto; justify-content: flex-end; }
+button.b { font: 500 14px/1 Inter; height: 40px; padding: 0 20px; border-radius: 11px; border: 1.5px solid var(--line); background: var(--bg); color: var(--text); cursor: pointer; white-space: nowrap; transition: transform .12s, background .15s, box-shadow .2s, opacity .2s; }
+button.b:hover { background: var(--tint); } button.b:active { transform: scale(.96); } button.b.p { background: var(--pop); border-color: var(--pop); color: var(--on); box-shadow: 0 8px 20px color-mix(in srgb, var(--pop) 28%, transparent); } button.b.p:hover { filter: brightness(1.06); } button.b:disabled { opacity: .5; cursor: default; box-shadow: none; }
+:focus-visible { outline: 2.5px solid var(--pop); outline-offset: 2px; }
+label { font-size: 13px; color: var(--soft); } input[type=text] { flex: 1; min-width: 0; height: 40px; border-radius: 11px; border: 1.5px solid var(--line); background: var(--bg); color: var(--text); font: 13.5px Inter; padding: 0 13px; user-select: text; } input[type=text]:focus { border-color: var(--pop); outline: none; }
+.msg { min-height: 21px; font-size: 13px; color: var(--soft); margin: 6px 0 10px; } .msg.bad { color: var(--text); font-weight: 600; }
+.sw { display: flex; align-items: center; gap: 13px; padding: 11px 0; border-top: 1px solid var(--line); cursor: pointer; color: var(--text); font-size: 14px; } .sw span { flex: 1; } .sw small { display: block; color: var(--soft); font-size: 12.5px; }
+.sw input { appearance: none; width: 40px; height: 23px; border-radius: 12px; background: var(--line); position: relative; margin: 0; cursor: pointer; transition: background .2s; flex: none; } .sw input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 17px; height: 17px; border-radius: 50%; background: #fff; transition: transform .22s cubic-bezier(.3,1.4,.6,1); } .sw input:checked { background: var(--pop); } .sw input:checked::after { transform: translateX(17px); }
+.bar { height: 9px; border-radius: 5px; background: var(--line); overflow: hidden; margin: 28px 0 9px; } .bar i { display: block; height: 100%; width: 0; border-radius: 5px; background: var(--pop); transition: width .45s cubic-bezier(.2,.8,.2,1); }
+.steps { list-style: none; padding: 0; margin: 22px 0 0; display: flex; flex-direction: column; gap: 11px; overflow: hidden; } .steps li { display: flex; gap: 11px; align-items: center; animation: in .3s both; color: var(--text); } .steps li.ok { color: var(--soft); } .steps svg { width: 18px; height: 18px; color: var(--pop); flex: none; }
+.spin { width: 16px; height: 16px; margin: 1px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--pop); animation: r .8s linear infinite; flex: none; }
+.big { width: 74px; height: 74px; border-radius: 24px; background: var(--pop); color: var(--on); display: grid; place-items: center; margin-bottom: 22px; box-shadow: 0 14px 30px color-mix(in srgb, var(--pop) 32%, transparent); } .big svg { width: 36px; height: 36px; stroke-width: 2.6; } section.on .big svg path { stroke-dasharray: 30; animation: draw .5s .15s both; }
+.facts { margin-top: 20px; display: grid; grid-template-columns: max-content 1fr; gap: 7px 16px; font-size: 13px; } .facts dt { color: var(--soft); } .facts dd { margin: 0; overflow-wrap: anywhere; user-select: text; }
+.box { margin-top: 18px; padding: 14px 16px; border-radius: 13px; background: var(--tint); font-size: 13.5px; color: var(--text); user-select: text; max-height: 170px; overflow: auto; }
+@keyframes in { from { opacity: 0; transform: translateY(7px); } } @keyframes r { to { transform: rotate(1turn); } } @keyframes draw { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+</style></head><body>
+<aside><div class="brand"><img src="data:image/png;base64,{{ICON}}" alt=""><div><b>Jarvis</b><span id="ver">Setup</span></div></div>
+  <ol id="rail"><li><i>1</i>Start</li><li><i>2</i><span id="r2">Where</span></li><li><i>3</i><span id="r3">Install</span></li><li><i>4</i>Done</li></ol>
+  <footer>Everything stays on this PC.<br>No account, no cloud.</footer></aside>
+<main>
+  <section id="p-look" class="on"><h1>One moment</h1><p>Looking for Jarvis on this PC…</p><div class="spin" style="margin-top:24px"></div></section>
+  <section id="p-start"><h1 id="t">Install Jarvis</h1><p id="s"></p><div class="pick" id="pick"></div><div class="row end"><button class="b" data-do="close">Cancel</button></div></section>
+  <section id="p-where"><h1>Where should it go?</h1><p>The suggested folder is fine for almost everyone.</p>
+    <div style="margin-top:22px"><label for="dir">Folder</label><div class="row" style="margin-top:5px"><input type="text" id="dir" spellcheck="false"><button class="b" id="browse">Browse…</button></div><div class="msg" id="why" role="status"></div></div>
+    <label class="sw"><span>Desktop shortcut</span><input type="checkbox" id="desktop" checked></label>
+    <label class="sw"><span>Start with Windows<small>Opens quietly next to the clock</small></span><input type="checkbox" id="startup"></label>
+    <label class="sw"><span>For everyone on this PC<small>Windows asks for permission</small></span><input type="checkbox" id="all"></label>
+    <div class="row end"><button class="b" id="back">Back</button><button class="b p" id="install">Install</button></div></section>
+  <section id="p-run"><h1 id="rt">Installing Jarvis</h1><p id="rs">This takes less than a minute.</p><div class="bar" role="progressbar"><i id="fill"></i></div><p id="pct" style="font-size:13px">0%</p><ul class="steps" id="steps"></ul>
+    <div id="ask" hidden><div class="box" id="askt"></div><div class="row" style="margin-top:14px"><button class="b p" id="retry">Try again</button><button class="b" id="stop">Stop</button></div></div></section>
+  <section id="p-done"><div class="big"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></div><h1 id="dt">Jarvis is ready</h1><p id="ds"></p><dl class="facts" id="facts"></dl><div class="row end"><button class="b" data-do="close">Close</button><button class="b p" data-do="open" id="open">Open Jarvis</button></div></section>
+  <section id="p-fail"><h1>That didn't work</h1><p>Here is what happened:</p><div class="box" id="err"></div><div class="row end"><button class="b" data-do="logs">Show details</button><button class="b" data-do="close">Close</button><button class="b p" id="again">Try again</button></div></section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id), send = (m) => window.chrome && chrome.webview && chrome.webview.postMessage(JSON.stringify(m));
+const ICON = { zap: 'M13 2 3 14h9l-1 8 10-12h-9l1-8z', sliders: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6', go: 'm9 18 6-6-6-6', tick: 'M20 6 9 17l-5-5', open: 'M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6' };
+const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
+const ORDER = ['look', 'start', 'where', 'run', 'done', 'fail'], RAIL = { look: 0, start: 0, where: 1, run: 2, done: 3, fail: 2 };
+let last = {}, st = null, at = 'look', shown = 0, target = 0, timer = 0;
+function show(p) {
+  for (const n of ORDER) { const e = $('p-' + n); e.classList.toggle('on', n === p); e.classList.toggle('was', ORDER.indexOf(n) < ORDER.indexOf(p)); }
+  at = p; [...$('rail').children].forEach((li, i) => { const ok = i < RAIL[p] || p === 'done'; li.className = ok ? 'ok' : i === RAIL[p] ? 'on' : ''; li.firstChild.innerHTML = ok ? '<svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke-width:3"><path d="' + ICON.tick + '"/></svg>' : i + 1; });
+  const f = $('p-' + p).querySelector('.b.p'); if (f) setTimeout(() => f.focus({ preventScroll: true }), 320);
+}
+const text = (id, t) => { $(id).textContent = t; };
+function card(kind, icon, title, sub, run, main) {
+  const b = document.createElement('button'); b.className = 'card' + (main ? ' main' : ''); b.innerHTML = `<span class="ico">${svg(icon)}</span><span><b></b><small></small></span><span class="go">${svg('go')}</span>`;
+  b.querySelector('b').textContent = title; b.querySelector('small').textContent = sub; b.onclick = run; $('pick').append(b);
+}
+const choice = () => ({ dir: $('dir').value, desktop: $('desktop').checked, startup: $('startup').checked, all: $('all').checked });
+function start(c) {
+  last = c;   $('steps').innerHTML = ''; $('ask').hidden = true; shown = target = 0; paint(0);
+  text('rt', st.mode === 'update' ? `Updating to ${st.version}` : st.mode === 'same' ? 'Repairing Jarvis' : `Installing Jarvis ${st.version}`);
+  show('run'); send({ do: 'start', choice: c });
+  clearInterval(timer); timer = setInterval(() => { if (shown < target) paint(Math.min(target, shown + Math.max(.4, (target - shown) / 9))); else if (shown < 96 && target < 96) target += .05; }, 60);
+}
+function paint(p) { shown = p; $('fill').style.width = p + '%'; text('pct', Math.floor(p) + '%'); }
+const tickAll = () => $('steps').querySelectorAll('li:not(.ok)').forEach((l) => { l.className = 'ok'; l.firstChild.outerHTML = svg('tick'); });
+const on = {
+  state(d) {
+    st = d; text('ver', 'Version ' + d.version); $('dir').value = d.dir; $('pick').innerHTML = '';
+    if (d.mode === 'install') {
+      text('t', `Install Jarvis ${d.version}`); text('s', 'Your PC control center: files, money, work and phone in one place.');
+      card('fast', 'zap', 'Fast install', 'Recommended. Best settings, one click.', () => start({ dir: d.dir, desktop: true, startup: false, all: false }), true);
+      card('own', 'sliders', 'Choose for myself', 'Pick the folder and shortcuts.', () => { show('where'); send({ do: 'check', choice: choice() }); });
+    } else if (d.mode === 'update') {
+      text('r2', 'Same folder'); text('r3', 'Update'); text('t', d.from ? `Update Jarvis ${d.from} to ${d.version}` : `Update Jarvis to ${d.version}`); text('s', 'Your settings, money, notes and history stay. A copy of the old version is kept in case something goes wrong.');
+      card('fast', 'zap', 'Update now', d.dir, () => start(choice()), true);
+    } else if (d.mode === 'same') {
+      text('r2', 'Same folder'); text('t', `Jarvis ${d.version} is already here`); text('s', 'Nothing to do. You can open it, or put the program files back if something is broken.');
+      card('open', 'open', 'Open Jarvis', d.dir, () => send({ do: 'open' }), true); card('fix', 'sliders', 'Repair', 'Puts the program files back. Your data stays.', () => start(choice()));
+    } else {
+      text('r2', 'Same folder'); text('t', 'You have a newer Jarvis'); text('s', `Version ${d.from} is installed. This file is ${d.version}, so there is nothing to update.`); card('open', 'open', 'Open Jarvis', d.dir, () => send({ do: 'open' }), true);
+    }
+    show('start');
+  },
+  folder(why) { text('why', why || 'This folder is fine.'); $('why').className = 'msg' + (why ? ' bad' : ''); $('install').disabled = !!why; },
+  picked(p) { $('dir').value = p; },
+  step(t) {
+    tickAll(); const li = document.createElement('li'); li.innerHTML = '<span class="spin"></span><span></span>'; li.lastChild.textContent = t.replace(/[….]+$/, ''); $('steps').append(li);
+    while ($('steps').children.length > 7) $('steps').firstChild.remove();
+    const n = (start.n = $('steps').children.length); target = Math.max(target, Math.min(92, st.mode === 'install' ? [4, 10, 82, 90][n - 1] || 92 : n * 12));
+  },
+  progress(f) { target = Math.max(target, 10 + f * 70); },
+  ask(a) { text('askt', a.text); $('ask').hidden = false; },
+  wait() { text('rs', 'Almost there. Please let it finish first.'); },
+  done(d) {
+    clearInterval(timer); tickAll(); paint(100);
+    text('dt', st.mode === 'update' ? 'Jarvis is up to date' : 'Jarvis is ready'); text('ds', st.mode === 'install' ? (last.desktop ? 'Find it on your desktop or in the Start menu.' : 'Find it in the Start menu.') : 'Everything you had is still there.');
+    const rows = [['Version', d.from && d.from !== st.version ? `${d.from} → ${st.version}` : st.version], ['Folder', d.dir]]; if (d.backup) rows.push(['Old version kept in', d.backup]);
+    $('facts').innerHTML = ''; for (const [k, v] of rows) { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; $('facts').append(a, b); }
+    setTimeout(() => show('done'), 550);
+  },
+  failed(t) { clearInterval(timer); text('err', t.charAt(0).toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? '' : '.')); show('fail'); },
+};
+window.on = (m) => on[m.type] && on[m.type](m.data);
+document.querySelectorAll('[data-do]').forEach((b) => { b.onclick = () => send({ do: b.dataset.do }); });
+$('browse').onclick = () => send({ do: 'browse', choice: choice() });
+let wait = 0; $('dir').oninput = () => { clearTimeout(wait); $('install').disabled = true; wait = setTimeout(() => send({ do: 'check', choice: choice() }), 250); };
+$('all').onchange = () => { const a = $('all').checked, d = $('dir').value; if (d === (a ? st.dir : st.allDir)) $('dir').value = a ? st.allDir : st.dir; send({ do: 'check', choice: choice() }); };
+$('back').onclick = () => show('start'); $('install').onclick = () => start(choice()); $('again').onclick = () => { show('look'); send({ do: 'ready' }); };
+$('retry').onclick = () => { $('ask').hidden = true; send({ do: 'answer', yes: true }); }; $('stop').onclick = () => { $('ask').hidden = true; send({ do: 'answer', yes: false }); };
+addEventListener('keydown', (e) => { if (e.key === 'F5' || (e.ctrlKey && /^[rpfgjsu+=-]$/i.test(e.key))) e.preventDefault(); });
+send({ do: 'ready' });
+</script></body></html>

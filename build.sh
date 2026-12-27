@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds Jarvis.exe (and the installer, if Inno Setup is available) from Linux or macOS.
+# Builds the Windows setup file and the Mac app from Linux or macOS.
 # Requirements: Go 1.24+. Optional: Wine + Inno Setup 6 ISCC.exe for the installer.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -15,17 +15,16 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -mod=vendor -trimpath \
   -ldflags "-s -w -H windowsgui -X jarvis/internal/config.Version=$VERSION" \
   -o "$OUT/Jarvis.exe" ./cmd/jarvis
 
-echo "==> Building the update package and $OUT/Jarvis-Update-$VERSION.exe"
+SETUP="$OUT/Jarvis-$VERSION-Windows-Setup.exe"
+echo "==> Building $SETUP"
 go run ./cmd/build-update -exe "$OUT/Jarvis.exe" -version "$VERSION"
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -mod=vendor -trimpath -ldflags "-s -w" \
-  -o "$OUT/Jarvis-Update-$VERSION.exe" ./cmd/jarvis-update
-rm -f cmd/jarvis-update/payload/update.zip
-
-ISCC="${ISCC:-}"
-if [[ -n "$ISCC" ]]; then
-  echo "==> Building installer with Inno Setup"
+if [[ -n "${ISCC:-}" ]]; then
   WINEDEBUG=-all wine "$ISCC" /Qp "/DAppVersion=$VERSION" installer/jarvis.iss
-  echo "Installer: $OUT/Jarvis_Setup.exe"
 else
-  echo "Set ISCC=/path/to/ISCC.exe (run through Wine) to also build Jarvis_Setup.exe"
+  echo "Set ISCC=/path/to/ISCC.exe (run through Wine), or this setup file can only update, not install for the first time"
 fi
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -mod=vendor -trimpath -ldflags "-s -w -H windowsgui" -o "$SETUP" ./cmd/jarvis-setup
+rm -f cmd/jarvis-setup/payload/update.zip cmd/jarvis-setup/payload/core.exe
+
+echo "==> Building the Mac version"
+go run ./cmd/build-mac -version "$VERSION" -out "$OUT/Jarvis-$VERSION-Mac.zip"

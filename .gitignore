@@ -1,5 +1,6 @@
 build/out/
-cmd/jarvis-update/payload/update.zip
+cmd/jarvis-setup/payload/update.zip
+cmd/jarvis-setup/payload/core.exe
 # never commit personal data, keys or built programs
 *.db
 *.db-wal

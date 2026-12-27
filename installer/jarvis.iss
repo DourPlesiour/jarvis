@@ -1,16 +1,24 @@
-; Jarvis - PC Control Center installer (Inno Setup 6)
+; Jarvis - PC Control Center: the part of the setup program that makes a first
+; installation and the uninstaller (Inno Setup 6). People never see this one:
+; cmd\jarvis-setup shows its own window and runs it silently.
 ; Build: ISCC.exe installer\jarvis.iss   (expects build\out\Jarvis.exe)
 
-#define AppName "Jarvis"
+#ifndef AppName
+  #define AppName "Jarvis"
+#endif
 #define AppFullName "Jarvis - PC Control Center"
 #ifndef AppVersion
   #define AppVersion "5.0.0"
+#endif
+; another id is only for tests, so they never touch a real installation
+#ifndef AppGuid
+  #define AppGuid "6F1C2B7A-3E44-4C59-9C1B-7D2A9E1F4A10"
 #endif
 #define AppExe "Jarvis.exe"
 #define FirewallRule "Jarvis Wireless Transfer"
 
 [Setup]
-AppId={{6F1C2B7A-3E44-4C59-9C1B-7D2A9E1F4A10}
+AppId={{{#AppGuid}}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppFullName} {#AppVersion}
@@ -26,8 +34,8 @@ PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
-OutputDir=..\build\out
-OutputBaseFilename=Jarvis_Setup
+OutputDir=..\cmd\jarvis-setup\payload
+OutputBaseFilename=core
 SetupIconFile=..\assets\jarvis.ico
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppFullName}

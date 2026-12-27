@@ -1,9 +1,9 @@
-// Command build-update creates the update package that Jarvis-Update.exe embeds.
+// Command build-update creates the update package that the setup program embeds.
 //
 //	go run ./cmd/build-update -exe build/out/Jarvis.exe -version 1.1.0
 //
-// It writes cmd/jarvis-update/payload/update.zip; then build the updater with
-// GOOS=windows go build -o build/out/Jarvis-Update-<version>.exe ./cmd/jarvis-update
+// It writes cmd/jarvis-setup/payload/update.zip; then build the setup program with
+// GOOS=windows go build -o build/out/Jarvis-Setup-<version>.exe ./cmd/jarvis-setup
 package main
 
 import (
@@ -20,7 +20,7 @@ func main() {
 	exe := flag.String("exe", "build/out/Jarvis.exe", "the new Jarvis.exe")
 	version := flag.String("version", "", "version of the new Jarvis.exe (required)")
 	minFrom := flag.String("min-from", "1.0.0", "oldest installed version this update can upgrade")
-	out := flag.String("out", "cmd/jarvis-update/payload/update.zip", "output package")
+	out := flag.String("out", "cmd/jarvis-setup/payload/update.zip", "output package")
 	flag.Parse()
 	if *version == "" {
 		fmt.Fprintln(os.Stderr, "-version is required")
@@ -33,6 +33,7 @@ func main() {
 		{Name: "docs/FINANCE.md", Path: "docs/FINANCE.md"},
 		{Name: "docs/UPDATING.md", Path: "docs/UPDATING.md"},
 		{Name: "THIRD_PARTY_NOTICES.md", Path: "THIRD_PARTY_NOTICES.md"},
+		{Name: "LICENSE", Path: "LICENSE"},
 	}
 	for _, f := range files {
 		if _, err := os.Stat(f.Path); err != nil {

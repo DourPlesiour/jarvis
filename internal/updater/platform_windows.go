@@ -16,8 +16,9 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-// AppID is the Inno Setup AppId of Jarvis (installer/jarvis.iss).
-const AppID = "{6F1C2B7A-3E44-4C59-9C1B-7D2A9E1F4A10}"
+// AppID is the Inno Setup AppId of Jarvis (installer/jarvis.iss). Tests build
+// with another one so they never touch a real installation.
+var AppID = "{6F1C2B7A-3E44-4C59-9C1B-7D2A9E1F4A10}"
 
 const (
 	mutexName = `Local\Jarvis-PCControlCenter-SingleInstance`

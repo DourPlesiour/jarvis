@@ -400,7 +400,7 @@ func Run(ctx context.Context, o Options) (*Result, error) {
 			return res, nil
 		}
 		if m.MinFromVersion != "" && CompareVersions(in.Version, m.MinFromVersion) < 0 {
-			return res, fmt.Errorf("this update needs Jarvis %s or newer, but %s is installed. Use the full installer (Jarvis_Setup.exe) instead", m.MinFromVersion, in.Version)
+			return res, fmt.Errorf("this update needs Jarvis %s or newer, but %s is installed. Remove the old one in Windows Settings first; your data stays", m.MinFromVersion, in.Version)
 		}
 	}
 	if !pf.CanWrite(in.Dir) {
@@ -632,11 +632,19 @@ func pickInstall(o Options, pf Platform, m *Manifest) (Install, error) {
 		if !fileExists(filepath.Join(in.Dir, "Jarvis.exe")) {
 			return in, fmt.Errorf("Jarvis.exe wasn't found in %s", in.Dir)
 		}
-		if in.Version == "" {
-			in.Version = ExeVersion(filepath.Join(in.Dir, "Jarvis.exe"))
+		if v := ExeVersion(filepath.Join(in.Dir, "Jarvis.exe")); v != "" {
+			in.Version = v // the program itself is the most reliable source
 		}
 		return in, nil
 	}
+	if in, ok := Find(pf); ok {
+		return in, nil
+	}
+	return Install{}, errors.New("Jarvis doesn't seem to be installed on this PC. Run the setup program without --yes to install it, or add --target \"C:\\path\\to\\Jarvis\"")
+}
+
+// Find returns the installed copy of Jarvis that an update should replace.
+func Find(pf Platform) (Install, bool) {
 	var found []Install
 	for _, x := range pf.FindInstalls() {
 		if fileExists(filepath.Join(x.Dir, "Jarvis.exe")) {
@@ -647,7 +655,7 @@ func pickInstall(o Options, pf Platform, m *Manifest) (Install, error) {
 		}
 	}
 	if len(found) == 0 {
-		return Install{}, errors.New("Jarvis doesn't seem to be installed on this PC. Run Jarvis_Setup.exe to install it, or start the updater with --target \"C:\\path\\to\\Jarvis\"")
+		return Install{}, false
 	}
 	// prefer the per-user install (the default), then the newest
 	sort.SliceStable(found, func(a, b int) bool {
@@ -656,7 +664,7 @@ func pickInstall(o Options, pf Platform, m *Manifest) (Install, error) {
 		}
 		return CompareVersions(found[a].Version, found[b].Version) > 0
 	})
-	return found[0], nil
+	return found[0], true
 }
 
 // ExeVersion asks an installed Jarvis.exe for its version ("Jarvis 1.0.0").
