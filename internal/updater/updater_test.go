@@ -165,7 +165,7 @@ func TestCompatibilityChecks(t *testing.T) {
 		t.Fatalf("downgrade must be refused: %v", err)
 	}
 	f = setup(t, "0.9.0")
-	if _, err := f.run(t, f.payload(t, "1.1.0", true, nil)); err == nil || !strings.Contains(err.Error(), "full installer") {
+	if _, err := f.run(t, f.payload(t, "1.1.0", true, nil)); err == nil || !strings.Contains(err.Error(), "needs Jarvis 1.0.0 or newer") {
 		t.Fatalf("too-old install must be refused: %v", err)
 	}
 	if v := ExeVersion(filepath.Join(f.install, "Jarvis.exe")); v != "0.9.0" {
