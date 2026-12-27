@@ -1,0 +1,62 @@
+# Builds the downloads from the public code and puts them on the Releases page.
+# Runs for every new version tag (v5.1.0), or by hand for a tag that exists.
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Version tag, for example v5.0.0
+        required: true
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Inno Setup
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Test and build
+        run: |
+          go test ./...
+          if ($LASTEXITCODE) { exit 1 }
+          ./build.ps1 -Version $env:TAG.TrimStart('v')
+      - name: The setup file can install, not only update
+        run: |
+          $v = $env:TAG.TrimStart('v')
+          $info = & "build/out/Jarvis-$v-Windows-Setup.exe" --manifest | Out-String
+          $info
+          if ($info -notmatch 'first install: true') { exit 1 }
+      - name: Publish
+        run: |
+          $v = $env:TAG.TrimStart('v')
+          $files = "Jarvis-$v-Windows-Setup.exe", "Jarvis-$v-Mac.zip"
+          Set-Location build/out
+          $files | ForEach-Object { "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $_" } | Set-Content SHA256SUMS.txt
+          $notes = @"
+          **Windows 10 or 11:** download ``Jarvis-$v-Windows-Setup.exe`` and run it. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. It also updates an older Jarvis and keeps your data.
+
+          **Mac (macOS 12 or newer):** download ``Jarvis-$v-Mac.zip``, unzip it and drag Jarvis into Applications. The first time, click **Done**, then **System Settings > Privacy & Security > Open Anyway**. The Mac version is new and has had little use on real Macs.
+
+          Jarvis isn't code-signed, which is why both systems warn you. These files were built by GitHub from the code in this repository.
+
+          What's new: [CHANGELOG.md](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:TAG/CHANGELOG.md)
+          "@
+          $notes | Set-Content notes.md
+          gh release create $env:TAG @files SHA256SUMS.txt --repo $env:GITHUB_REPOSITORY --verify-tag --title "Jarvis $v" --notes-file notes.md
+          if ($LASTEXITCODE) { exit 1 }

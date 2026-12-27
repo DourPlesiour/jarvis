@@ -27,6 +27,8 @@ Press **Ctrl + K** anywhere to find something or add it in a sentence.
 
 ## Install or update
 
+**[Download the latest version](https://github.com/DourPlesiour/jarvis/releases/latest)** for Windows or Mac. Free and open source (MIT).
+
 ### Windows
 
 1. Run **`Jarvis-5.0.0-Windows-Setup.exe`**.
