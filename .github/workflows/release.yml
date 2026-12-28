@@ -9,10 +9,15 @@ on:
       tag:
         description: Version tag, for example v5.0.0
         required: true
+      mac_only:
+        description: Only add the Mac app to a release that exists
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
   release:
+    if: ${{ !inputs.mac_only }}
     runs-on: windows-latest
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
@@ -51,8 +56,6 @@ jobs:
           $notes = @"
           **Windows 10 or 11:** download ``Jarvis-$v-Windows-Setup.exe`` and run it. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. It also updates an older Jarvis and keeps your data.
 
-          **Mac:** no download yet. The code is here, and the app is added once it passes its checks on real Macs.
-
           Jarvis isn't code-signed, which is why Windows warns you. These files were built by GitHub from the code in this repository.
 
           What's new: [CHANGELOG.md](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:TAG/CHANGELOG.md)
@@ -60,3 +63,46 @@ jobs:
           $notes | Set-Content notes.md
           gh release create $env:TAG @files SHA256SUMS.txt --repo $env:GITHUB_REPOSITORY --verify-tag --title "Jarvis $v" --notes-file notes.md
           if ($LASTEXITCODE) { exit 1 }
+
+  # built, tested and started on a real Mac before it is added
+  mac:
+    needs: release
+    if: ${{ always() && (needs.release.result == 'success' || inputs.mac_only) }}
+    runs-on: macos-15-intel
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Test and build
+        run: |
+          # internal/updater is for Windows only
+          go test $(go list ./internal/... | grep -v internal/updater)
+          go run ./cmd/build-mac -version "${TAG#v}" -out "build/out/Jarvis-${TAG#v}-Mac.zip"
+      - name: The app is signed correctly and starts
+        run: |
+          zip="$GITHUB_WORKSPACE/build/out/Jarvis-${TAG#v}-Mac.zip"
+          cd "$RUNNER_TEMP" && unzip -q "$zip"
+          codesign --verify --strict --verbose=2 Jarvis.app
+          lipo -archs Jarvis.app/Contents/MacOS/Jarvis
+          Jarvis.app/Contents/MacOS/Jarvis -serve -data "$RUNNER_TEMP/data" > out.txt 2>&1 &
+          sleep 8 && grep -q "http://127.0.0.1" "$RUNNER_TEMP/out.txt"
+      - name: Publish
+        run: |
+          cd build/out
+          f="Jarvis-${TAG#v}-Mac.zip"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt
+          { tr -d '\r' < SHA256SUMS.txt | grep -v -- "-Mac.zip" || true; shasum -a 256 "$f"; } > sums && mv sums SHA256SUMS.txt
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body | tr -d '\r' | grep -v '^\*\*Mac' > notes.md
+          cat >> notes.md <<END
+
+          **Mac (macOS 12 or newer, Intel and Apple chips):** download \`$f\`, unzip it and drag Jarvis into Applications. The first time, click **Done**, then **System Settings > Privacy & Security > Open Anyway**. The Mac version is new and has had little use on real Macs, so please report problems.
+          END
+          gh release upload "$TAG" "$f" SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
