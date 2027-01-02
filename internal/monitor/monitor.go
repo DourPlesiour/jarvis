@@ -74,6 +74,9 @@ func (m *Monitor) protected(name, path string) string {
 	return ""
 }
 
+// Why says why a program can't be closed from Jarvis ("" = it can).
+func (m *Monitor) Why(path string) string { return m.protected(filepath.Base(path), path) }
+
 func key(p winx.ProcessInfo) string { return fmt.Sprintf("%d/%d", p.PID, p.Started) }
 
 // Read takes a reading. Calls closer than half a second apart share one.

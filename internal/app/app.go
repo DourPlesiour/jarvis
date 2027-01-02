@@ -29,11 +29,13 @@ import (
 	"jarvis/internal/library"
 	"jarvis/internal/organizer"
 	"jarvis/internal/plugins"
+	"jarvis/internal/power"
 	"jarvis/internal/renamer"
 	"jarvis/internal/safety"
 	"jarvis/internal/storage"
 	"jarvis/internal/store"
 	"jarvis/internal/transfer"
+	"jarvis/internal/wallpaper"
 	"jarvis/internal/wellbeing"
 	"jarvis/internal/winx"
 	"jarvis/internal/work"
@@ -73,10 +75,13 @@ type App struct {
 	Work      *work.Service
 	Library   *library.Service
 	Breaks    *wellbeing.Service
+	Power     *power.Service
+	Wallpaper *wallpaper.Service
 
 	// Hooks supplied by the window host.
 	HostNotify func(title, message string)
 	OwnerHWND  func() uintptr
+	ShowPage   func(page string) // open the window on a page
 
 	notes noteList
 
@@ -84,6 +89,7 @@ type App struct {
 	stop        context.CancelFunc
 	logFile     *os.File
 	financeBusy atomic.Bool
+	eqMu        sync.Mutex
 }
 
 // New starts the application core.
@@ -237,6 +243,8 @@ func (a *App) buildModules() {
 	} else {
 		a.Breaks.SetDB(db)
 	}
+	a.buildPower()
+	a.buildWallpaper()
 }
 
 // logRequest records an internet request so Settings › Privacy can show
@@ -310,6 +318,7 @@ func (a *App) StartBackground() {
 	ctx, cancel := context.WithCancel(context.Background())
 	a.stop = cancel
 	go a.runBreaks(ctx)
+	go a.runPower(ctx)
 	go func() {
 		time.Sleep(20 * time.Second)
 		a.snapshotDB(false)
@@ -483,7 +492,7 @@ func (a *App) updateNotice() {
 	if json.Unmarshal(b, &u) != nil || u.Shown || u.To != config.Version {
 		return
 	}
-	a.Notices = append(a.Notices, Notice{"info", fmt.Sprintf("Jarvis was updated from %s to %s. Your data was kept. New in 5: a cleaner look, entries shared between Personal and Business, the Library for prompts and skills, eye breaks every 20 minutes (change them in Tools › Breaks), Ask Jarvis (Ctrl K), Work and Live Monitor. A copy of the previous version is in %s.", u.From, u.To, u.BackupDir)})
+	a.Notices = append(a.Notices, Notice{"info", fmt.Sprintf("Jarvis was updated from %s to %s. Your data was kept. New in 6: Control. Set the sound of every speaker and headphone, turn Bluetooth, USB and other devices on and off, change the wallpaper, manage the tray, and shut down, restart or wake this PC now or on a schedule. A copy of the previous version is in %s.", u.From, u.To, u.BackupDir)})
 	var m map[string]any
 	json.Unmarshal(b, &m)
 	m["shown"] = true

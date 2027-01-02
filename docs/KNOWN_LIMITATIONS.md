@@ -1,6 +1,16 @@
 # Known limitations
 
-Jarvis 5.0.0. These are the honest edges of what Jarvis can do, and why.
+Jarvis 6.0.0. These are the honest edges of what Jarvis can do, and why.
+
+## Control (sound, devices, wallpaper, tray, power)
+
+- **Windows only.**
+- **The equalizer needs Equalizer APO**, a free program that changes sound for all of Windows. Windows has no equalizer of its own that Jarvis could use.
+- **Jarvis can't switch on a computer that is fully off.** It can wake it from sleep or hibernation. Some BIOS settings (often called *Resume by alarm*) can start it from off.
+- **Schedules run while Jarvis is open or in the tray.** A missed shutdown is skipped, not done late.
+- **Turning devices off needs administrator permission**, so Windows asks each time.
+- **Wallpaper Engine must be running** to change its wallpapers. Its playlists aren't remembered by *Put back my old wallpaper*.
+- **Closing a tray program ends it at once**, like Task Manager. Parts of Windows can't be closed.
 
 ## Mac
 

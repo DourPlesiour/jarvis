@@ -10,7 +10,7 @@ On a Mac some names differ: Recycle Bin is Trash, File Explorer is Finder.
 
 **Windows**
 
-1. Double-click **Jarvis-5.0.0-Windows-Setup.exe**. The window shows the version you're installing.
+1. Double-click **Jarvis-6.0.0-Windows-Setup.exe**. The window shows the version you're installing.
 2. Windows SmartScreen may say "Windows protected your PC" because Jarvis isn't code-signed. Click **More info**, then **Run anyway**.
 3. Click **Fast install**, or **Choose for myself** to pick who it's for, the folder, a desktop shortcut and starting with Windows.
 4. Watch the progress, then click **Open Jarvis**.
@@ -19,7 +19,7 @@ If Jarvis is already installed, the same window updates it and keeps your data.
 
 **Mac**
 
-1. Unzip **Jarvis-5.0.0-Mac.zip** and drag **Jarvis** into **Applications**.
+1. Unzip **Jarvis-6.0.0-Mac.zip** and drag **Jarvis** into **Applications**.
 2. Open it. The first time, click **Done**, then go to **System Settings › Privacy & Security** and click **Open Anyway**.
 3. macOS may ask to allow access to folders, to Finder (for the Trash) or to your local network (for your phone). Jarvis works without them, except for those features.
 
@@ -43,6 +43,13 @@ Every 20 minutes of screen time the screen is covered for 30 seconds, then retur
 
 ### Extension changer (Files)
 Pick a folder, choose the endings under **From** and the new one under **To**, check the preview, then **Change**. It renames; it doesn't convert. Undo is in **Safety › History**.
+
+### Control (Windows)
+- **Sound**: drag to change volume, click the speaker to mute, and use the menu on a device to make it the default or turn it off. *Apps* sets the volume of each program. *Bass and equalizer* needs Equalizer APO; Jarvis links to it.
+- **Devices**: switch Bluetooth and connected devices on or off, remove USB drives safely, and change brightness. *Motherboard* shows the board, BIOS, processor and memory.
+- **Wallpaper**: click a wallpaper to use it. With more than one monitor, choose which one first. **Put back my old wallpaper** returns to what you had before.
+- **Tray**: **On taskbar** keeps an icon always visible. **Close** stops the program at once.
+- **Power**: click an action, start a timer, or make a schedule. Before a planned shutdown a countdown appears with **Cancel** and **30 minutes later**. The tray menu of Jarvis can cancel it too.
 
 ## 3. Safety first — how Jarvis protects Windows
 

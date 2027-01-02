@@ -15,7 +15,7 @@ import (
 const AppName = "Jarvis"
 
 // Version is stamped at build time with -ldflags "-X jarvis/internal/config.Version=..."
-var Version = "5.0.0"
+var Version = "6.0.0"
 
 // Settings holds every user-adjustable option. Zero values are replaced by
 // defaults in Normalize so older databases pick up new options automatically.

@@ -1,7 +1,7 @@
 // Command build-mac makes the Mac version of Jarvis on any computer: it builds
 // the program for Apple and Intel chips, joins both into one app and zips it.
 //
-//	go run ./cmd/build-mac -version 5.0.0 -out build/out/Jarvis-5.0.0-Mac.zip
+//	go run ./cmd/build-mac -version 6.0.0 -out build/out/Jarvis-6.0.0-Mac.zip
 //
 // The app is signed "ad hoc" (no Apple developer account), so macOS asks once
 // before it opens a downloaded copy.
@@ -23,7 +23,7 @@ import (
 const bundleID = "app.jarvis.pccontrol"
 
 func main() {
-	version := flag.String("version", "", "version, for example 5.0.0")
+	version := flag.String("version", "", "version, for example 6.0.0")
 	out := flag.String("out", "", "zip file to write")
 	flag.Parse()
 	if *version == "" || *out == "" {

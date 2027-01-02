@@ -20,6 +20,7 @@ One calm place on Windows and Mac for your money, your work, your files and your
 | **Library** | Prompts, `SKILL.md` files, snippets, notes and links, with search, tags and one-click copy. Prompts can have `{{blanks}}` |
 | **Files** | Organise, bulk rename, change extensions, clean up, and see what fills your drives. Preview first, undo after |
 | **This PC** | Live monitor, installed apps, startup programs, creative plug-ins (the last two on Windows only) |
+| **Control** | Volume, balance and equalizer for every speaker and headphone, Bluetooth, USB and other devices, wallpaper (also Wallpaper Engine), tray programs, and shutdown, restart or wake on a schedule (Windows only) |
 | **Tools** | Eye breaks and small reminders, phone transfer by QR code with a voice recorder, quick launcher |
 | **Safety** | Backups, history with undo, and a guard that keeps system files safe |
 
@@ -31,7 +32,7 @@ Press **Ctrl + K** anywhere to find something or add it in a sentence.
 
 ### Windows
 
-1. Run **`Jarvis-5.0.0-Windows-Setup.exe`**.
+1. Run **`Jarvis-6.0.0-Windows-Setup.exe`**.
 2. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. Jarvis isn't code-signed.
 3. Click **Fast install**, or **Choose for myself** to pick the folder and options.
 4. When it says it's done, click **Open Jarvis**.
@@ -42,7 +43,7 @@ Needs Windows 10 (1809+) or Windows 11, 64-bit, with Microsoft Edge WebView2 (bu
 
 ### Mac
 
-1. Unzip **`Jarvis-5.0.0-Mac.zip`** and drag **Jarvis** into **Applications**.
+1. Unzip **`Jarvis-6.0.0-Mac.zip`** and drag **Jarvis** into **Applications**.
 2. Open it. The first time, macOS says it can't check the app. Click **Done**, then open **System Settings › Privacy & Security**, scroll down and click **Open Anyway**.
 
 Jarvis opens in its own window if you have Chrome, Edge or Brave, and in Safari otherwise. It keeps running in the background; open it again to bring the window back, or use **Settings › Quit Jarvis** to stop it. To update, quit Jarvis and replace the app.

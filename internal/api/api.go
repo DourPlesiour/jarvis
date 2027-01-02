@@ -906,6 +906,7 @@ func (s *Server) routes() http.Handler {
 	// ---- finance (1.1.0)
 	s.financeRoutes(mux)
 	s.v5Routes(mux)
+	s.controlRoutes(mux)
 	s.extraRoutes(mux)
 
 	return s.guard(mux)

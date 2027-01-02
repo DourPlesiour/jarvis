@@ -20,16 +20,21 @@ import { Monitor } from './pages/monitor.js';
 import { Library } from './pages/library.js';
 import { Extensions } from './pages/extensions.js';
 import { Breaks, BreakOverlay } from './pages/breaks.js';
+import { Sound } from './pages/sound.js';
+import { Devices } from './pages/devices.js';
+import { Power, PowerOverlay } from './pages/power.js';
+import { Wallpaper } from './pages/wallpaper.js';
+import { Tray } from './pages/tray.js';
 import { TimerChip } from './work-ui.js';
 
-// Nine places in the menu; related pages share one as tabs. Every page keeps
+// Ten places in the menu; related pages share one as tabs. Every page keeps
 // its own address, so old links and search results still work.
 export const SECTIONS = [
   { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' }, { id: 'finance', label: 'Finance', icon: 'wallet' }, { id: 'work', label: 'Work', icon: 'list-checks' },
-  { id: 'library', label: 'Library', icon: 'library' }, { id: 'files', label: 'Files', icon: 'folder' }, { id: 'pc', label: os('This PC'), icon: 'monitor' }, { id: 'tools', label: 'Tools', icon: 'wrench' },
+  { id: 'library', label: 'Library', icon: 'library' }, { id: 'files', label: 'Files', icon: 'folder' }, { id: 'pc', label: os('This PC'), icon: 'monitor' }, { id: 'control', label: 'Control', icon: 'sliders-horizontal' }, { id: 'tools', label: 'Tools', icon: 'wrench' },
   { id: 'safe', label: 'Safety', icon: 'shield-check' }, { id: 'settings', label: 'Settings', icon: 'settings' },
-];
-const winOnly = { startup: 1, plugins: 1 }; // macOS manages these itself
+].filter((s) => !(isMac && s.id === 'control'));
+const winOnly = { startup: 1, plugins: 1, sound: 1, devices: 1, power: 1, wallpaper: 1, tray: 1 }; // macOS manages these itself
 export const PAGES = [
   { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', C: Dashboard },
   { id: 'finance', label: 'Finance', icon: 'wallet', C: Finance },
@@ -44,6 +49,11 @@ export const PAGES = [
   { id: 'inventory', label: 'Apps', find: 'pc inventory', icon: 'package', C: Inventory, in: 'pc' },
   { id: 'startup', label: 'Startup', find: 'startup manager', icon: 'rocket', C: Startup, in: 'pc' },
   { id: 'plugins', label: 'Plug-ins', find: 'plugin manager', icon: 'puzzle', C: Plugins, in: 'pc' },
+  { id: 'sound', label: 'Sound', find: 'speakers headphones volume bass equalizer microphone', icon: 'volume-2', C: Sound, in: 'control' },
+  { id: 'devices', label: 'Devices', find: 'usb bluetooth camera motherboard brightness', icon: 'usb', C: Devices, in: 'control' },
+  { id: 'wallpaper', label: 'Wallpaper', find: 'wallpaper engine desktop background picture', icon: 'image', C: Wallpaper, in: 'control' },
+  { id: 'tray', label: 'Tray', find: 'tray icons background apps running', icon: 'layers', C: Tray, in: 'control' },
+  { id: 'power', label: 'Power', find: 'shut down restart sleep wake schedule turn off', icon: 'power', C: Power, in: 'control' },
   { id: 'breaks', label: 'Breaks', find: 'eye break reminder', icon: 'eye', C: Breaks, in: 'tools' },
   { id: 'transfer', label: 'Phone', find: 'wireless transfer', icon: 'wifi', C: Transfer, in: 'tools' },
   { id: 'launcher', label: 'Launcher', find: 'quick launcher', icon: 'zap', C: Launcher, in: 'tools' },
@@ -267,7 +277,7 @@ function App() {
         <div key=${page} class=${'pg ' + spot.current.dir}><${P.C} ctx=${ctx} /></div></main>
     </div>
     ${palette && html`<${Palette} start=${palette === true ? '' : palette} close=${() => setPalette(false)} />`}
-    <${Modals} /><${Toasts} /><${BreakOverlay} />
+    <${Modals} /><${Toasts} /><${BreakOverlay} />${!isMac && html`<${PowerOverlay} />`}
   </div>`;
 }
 

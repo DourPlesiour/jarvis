@@ -1,5 +1,19 @@
 # Changelog
 
+## 6.0.0 — 2 January 2027
+
+Installs over any earlier version and keeps your data. The new **Control** section is Windows only.
+
+### New
+- **Sound**: volume, mute, left and right balance, and on or off for every speaker, headphone and microphone; the default device; the volume of each app; and a ten-band equalizer with bass, treble and presets. The equalizer needs the free program Equalizer APO.
+- **Devices**: Bluetooth on or off, USB and other connected devices on or off, safe removal of USB drives, screen brightness, and what is on your motherboard. Keyboards, mice and parts Windows needs are protected.
+- **Wallpaper**: pick from your Wallpaper Engine library, the pictures that come with Windows, or your own file, per monitor for Wallpaper Engine. *Put back my old wallpaper* restores what you had.
+- **Tray**: the programs beside the clock. Keep an icon on the taskbar, open a program or close it.
+- **Power**: shut down, restart, sleep, hibernate, lock, screen off, sign out and BIOS settings, now, after a timer, or on a schedule. A countdown lets you cancel or wait 30 minutes. A schedule can also wake the computer from sleep.
+
+### Fixed
+- File dialogs and other Windows calls could, rarely, fail at random.
+
 ## 5.0.0 — 27 December 2026
 
 Installs over any earlier version and keeps your data. The database is copied before the upgrade.

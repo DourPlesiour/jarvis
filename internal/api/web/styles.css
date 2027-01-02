@@ -611,3 +611,23 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .tag span, .drive.on span { color: var(--text-2); }
 .timer-form > .inp { flex: 1 1 170px; min-width: 0; }
 .level span b { display: inline; }
+
+/* Control: sound, devices and power (version 6) */
+.slide { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; } .slide input { flex: 1; min-width: 40px; margin: 0; } .slide output { width: 58px; text-align: right; color: var(--text-2); font-size: 13px; font-variant-numeric: tabular-nums; flex: none; }
+.dev { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 0 -10px; border-radius: 12px; } .dev + .dev { margin-top: 2px; } .dev.on { background: var(--accent-soft); }
+.dev-n { display: flex; align-items: center; gap: 12px; width: min(34%, 300px); flex: none; border: 0; background: none; padding: 0; text-align: left; color: var(--text); cursor: pointer; } .dev-n:disabled { cursor: default; } .dev-n > span:last-child { min-width: 0; }
+.dev b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dev small { display: block; color: var(--text-2); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dev.on .ico { background: var(--accent); color: var(--on-accent); } .dev.off .ico { background: var(--surface-3); color: var(--text-3); } .dev.off b { color: var(--text-2); } .dev-p { width: 62px; flex: none; text-align: right; }
+.dev.app { gap: 4px; } .dev.app .grow { flex: 1 1 74px; } .dev.app .slide { flex: 1 1 110px; gap: 6px; } .dev.app .slide output { width: 46px; }
+.eq-off > :not(.chips):not(p) { opacity: .5; } .eq-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 28px; } .eq-2 label { font-weight: 600; }
+.eq-c { width: 100%; height: 96px; border-radius: 10px; background: var(--surface-2); display: block; } .eq-c .gl { stroke: var(--border); vector-effect: non-scaling-stroke; } .eq-c .exp { fill: none; stroke: var(--accent); stroke-width: 2.2; vector-effect: non-scaling-stroke; stroke-linejoin: round; } .eq-c .area { fill: var(--accent-soft); }
+.eq { display: grid; grid-template-columns: repeat(10, 1fr); text-align: center; } .eq small { color: var(--text-2); font-size: 12px; }
+.slide.v { flex-direction: column-reverse; gap: 4px; } .slide.v input { writing-mode: vertical-lr; direction: rtl; width: 20px; height: 116px; min-width: 0; flex: none; } .slide.v output { width: auto; text-align: center; font-size: 12px; }
+.pw { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; } .pw button { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font-weight: 500; cursor: pointer; transition: border-color .15s, scale .14s var(--ease); } .pw button:hover { border-color: var(--accent); } .pw button:active { scale: .96; }
+.cols2 { columns: 2; column-gap: 12px; } .cols2 > .card { break-inside: avoid; margin: 0 0 12px; } .cols2 .set > .grow { min-width: 0; }
+.break-o .row { gap: 12px; } .empty .btn svg.i { width: 14px; height: 14px; margin: 0; color: inherit; } .col.gap > p { margin: 0; }
+@media (max-width: 980px) { .cols2 { columns: 1; } .dev-n { width: 38%; } .dev-p { width: auto; } }
+.tray-i { background: var(--surface-3); } .tray-i img { width: 18px; height: 18px; object-fit: contain; }
+.wps { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; } .wp { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 0 0 8px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); color: var(--text); text-align: left; cursor: pointer; font-size: 13px; transition: border-color .15s, scale .14s var(--ease); }
+.wp:hover:not(:disabled) { border-color: var(--accent); } .wp:active:not(:disabled) { scale: .97; } .wp:disabled { cursor: default; opacity: .6; } .wp.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); } .wp img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: var(--surface-3); } .wp img:only-child { margin-bottom: -8px; } .wp span, .wp small { padding: 0 10px; } .wp span { margin-top: 5px; font-weight: 500; } .wp small { color: var(--text-2); font-size: 12px; } .wp > svg.i { position: absolute; top: 8px; right: 8px; color: var(--accent); }
+.wp-now { display: flex; flex-wrap: wrap; gap: 12px 28px; } .wp-now > div { display: flex; align-items: center; gap: 12px; } .wp-now img { width: 96px; height: 60px; object-fit: cover; border-radius: 8px; } .wp-now small { display: block; }

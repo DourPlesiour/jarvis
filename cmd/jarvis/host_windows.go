@@ -3,8 +3,10 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"runtime"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -89,6 +91,8 @@ const (
 	cmdExit         = 1003
 	cmdBreakNow     = 1004
 	cmdBreakPause   = 1005
+	cmdPower        = 1006
+	cmdCancelPower  = 1007
 	wsOverlappedWin = 0x00CF0000
 	cwUseDefault    = 0x80000000
 	imageIcon       = 1
@@ -280,6 +284,10 @@ func wndProc(hwnd, m, wp, lp uintptr) uintptr {
 			h.showMain("")
 		case cmdTransfer:
 			h.showMain("transfer")
+		case cmdPower:
+			h.showMain("power")
+		case cmdCancelPower:
+			h.a.Power.Cancel()
 		case cmdBreakNow:
 			go h.a.Breaks.TakeNow()
 		case cmdBreakPause:
@@ -323,6 +331,11 @@ func (h *host) trayMenu() {
 	}
 	add(cmdOpen, "Open Jarvis")
 	add(cmdTransfer, "Wireless Transfer")
+	if p := h.a.Power.Pending(); p != nil {
+		add(cmdCancelPower, fmt.Sprintf("Cancel: %s in %d seconds", strings.ToLower(p.Label), p.SecondsLeft))
+	} else {
+		add(cmdPower, "Power and schedule")
+	}
 	pAppendMenuW.Call(menu, mfSeparator, 0, 0)
 	add(cmdBreakNow, "Take an eye break now")
 	if h.a.Breaks.Status().PausedUntil != "" {
@@ -425,6 +438,12 @@ func runHost(a *app.App, srv *api.Server, minimized bool) {
 		h.addTray()
 	}
 	a.HostNotify = func(title, text string) { h.notify(title, text) }
+	a.ShowPage = func(page string) {
+		h.mu.Lock()
+		h.pending = page
+		h.mu.Unlock()
+		pPostMessageW.Call(h.hwnd, wmNavigate, 0, 0)
+	}
 	h.hookBreaks()
 	srv.SetDarkTitleBar = h.setDark
 	go h.listenShowEvent()

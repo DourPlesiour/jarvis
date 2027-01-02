@@ -8,7 +8,7 @@
 #endif
 #define AppFullName "Jarvis - PC Control Center"
 #ifndef AppVersion
-  #define AppVersion "5.0.0"
+  #define AppVersion "6.0.0"
 #endif
 ; another id is only for tests, so they never touch a real installation
 #ifndef AppGuid

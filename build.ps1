@@ -1,7 +1,7 @@
 # Builds the Windows setup file and the Mac app on Windows.
 # Requirements: Go 1.24+ (https://go.dev/dl/) and Inno Setup 6 (https://jrsoftware.org/isdl.php).
-# Usage (PowerShell, in this folder):   .\build.ps1            or   .\build.ps1 -Version 5.0.0
-param([string]$Version = "5.0.0")
+# Usage (PowerShell, in this folder):   .\build.ps1            or   .\build.ps1 -Version 6.0.0
+param([string]$Version = "6.0.0")
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 New-Item -ItemType Directory -Force -Path build\out | Out-Null

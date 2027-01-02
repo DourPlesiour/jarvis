@@ -3,7 +3,7 @@
 # Requirements: Go 1.24+. Optional: Wine + Inno Setup 6 ISCC.exe for the installer.
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION="${VERSION:-5.0.0}"
+VERSION="${VERSION:-6.0.0}"
 OUT=build/out
 mkdir -p "$OUT"
 

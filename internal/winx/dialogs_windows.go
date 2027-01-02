@@ -58,6 +58,11 @@ const (
 
 type comObj uintptr
 
+// call runs a method of a COM object. The directive keeps variables whose
+// address is passed on the heap: on the stack they could move during the call,
+// and Windows would write its answer to the old place.
+//
+//go:uintptrescapes
 func (o comObj) call(index int, args ...uintptr) uintptr {
 	vtbl := *(*uintptr)(unsafe.Pointer(o))
 	fn := *(*uintptr)(unsafe.Pointer(vtbl + uintptr(index)*unsafe.Sizeof(uintptr(0))))

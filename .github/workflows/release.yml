@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Version tag, for example v5.0.0
+        description: Version tag, for example v6.0.0
         required: true
       mac_only:
         description: Only add the Mac app to a release that exists

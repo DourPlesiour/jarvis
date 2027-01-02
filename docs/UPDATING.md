@@ -6,7 +6,7 @@ One file, **`Jarvis-<version>-Windows-Setup.exe`**, installs Jarvis or updates i
 
 ## Applying an update
 
-1. Double-click **`Jarvis-5.0.0-Windows-Setup.exe`**. If SmartScreen appears, choose **More info › Run anyway** (Jarvis isn't code-signed).
+1. Double-click **`Jarvis-6.0.0-Windows-Setup.exe`**. If SmartScreen appears, choose **More info › Run anyway** (Jarvis isn't code-signed).
 2. The window shows the version you have and the version you get. Click **Update**. Jarvis then:
    1. **Finds your installation** (from Windows' installed-apps list, or the default folders) and reads its version.
    2. **Checks compatibility.** It refuses a downgrade and anything older than the minimum version. If the version is already installed, it offers a repair.
@@ -24,11 +24,11 @@ A log of every update is saved in `%LOCALAPPDATA%\Jarvis\Logs\setup-<time>.log`.
 ### Options (Command Prompt)
 
 ```
-Jarvis-5.0.0-Windows-Setup.exe --manifest                 show what's inside the update
-Jarvis-5.0.0-Windows-Setup.exe --yes                      update without questions (silent)
-Jarvis-5.0.0-Windows-Setup.exe --target "D:\Apps\Jarvis"  update a copy in another folder
-Jarvis-5.0.0-Windows-Setup.exe --repair                   reinstall the program files of the same version
-Jarvis-5.0.0-Windows-Setup.exe --no-launch                don't start Jarvis afterwards
+Jarvis-6.0.0-Windows-Setup.exe --manifest                 show what's inside the update
+Jarvis-6.0.0-Windows-Setup.exe --yes                      update without questions (silent)
+Jarvis-6.0.0-Windows-Setup.exe --target "D:\Apps\Jarvis"  update a copy in another folder
+Jarvis-6.0.0-Windows-Setup.exe --repair                   reinstall the program files of the same version
+Jarvis-6.0.0-Windows-Setup.exe --no-launch                don't start Jarvis afterwards
 ```
 
 ## If something goes wrong
@@ -46,9 +46,9 @@ Jarvis is a single self-contained program, so the "incremental" part of an updat
 `build.ps1` (Windows) and `build.sh` (Linux/macOS) build everything:
 
 ```
-.\build.ps1 -Version 5.0.0
+.\build.ps1 -Version 6.0.0
 ```
 
-This produces `build\out\Jarvis-5.0.0-Windows-Setup.exe` and `build\out\Jarvis-5.0.0-Mac.zip`. The Windows file holds the update package and, with Inno Setup installed, the first-install part. See [BUILD.md](BUILD.md).
+This produces `build\out\Jarvis-6.0.0-Windows-Setup.exe` and `build\out\Jarvis-6.0.0-Mac.zip`. The Windows file holds the update package and, with Inno Setup installed, the first-install part. See [BUILD.md](BUILD.md).
 
 For each release: bump the version in `build/resources/jarvis.rc` and rebuild the `.syso` (see BUILD.md). Add any database change as a **new** migration at the end of `internal/store/migrations.go`; never edit a released one. The updater's validation compares the database version with the one in the update manifest.
