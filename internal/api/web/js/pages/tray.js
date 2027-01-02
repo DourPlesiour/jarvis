@@ -1,8 +1,8 @@
 // Tray: the programs running beside the clock.
-import { html, useState, useEffect, Page, Card, Btn, Icon, Toggle, Loading, ErrorBox, Empty, get, post, confirmBox, toast, toastError } from '../core.js';
+import { html, useState, useKept, useEffect, Page, Card, Btn, Icon, Toggle, Loading, ErrorBox, Empty, get, post, confirmBox, toast, toastError } from '../core.js';
 
 export function Tray() {
-  const [list, setList] = useState(null);
+  const [list, setList] = useKept('tray.list');
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState('');
   const load = () => get('/api/tray').then((r) => { setList(r); setErr(null); }).catch(setErr);

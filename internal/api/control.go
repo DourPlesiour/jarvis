@@ -212,8 +212,8 @@ func (s *Server) controlRoutes(mux *http.ServeMux) {
 	H("GET /api/wallpaper", func(w http.ResponseWriter, r *http.Request) (any, error) { return s.A.Wallpaper.Status(), nil })
 	H("GET /api/wallpaper/items", func(w http.ResponseWriter, r *http.Request) (any, error) { return s.A.Wallpaper.Items(), nil })
 	H("GET /api/wallpaper/preview", func(w http.ResponseWriter, r *http.Request) (any, error) {
-		p := s.A.Wallpaper.Preview(qs(r, "id"))
-		if p == "" {
+		p, err := s.A.Wallpaper.Preview(qs(r, "id"))
+		if err != nil {
 			return nil, &httpError{404, "no picture"}
 		}
 		w.Header().Set("Cache-Control", "private, max-age=3600")

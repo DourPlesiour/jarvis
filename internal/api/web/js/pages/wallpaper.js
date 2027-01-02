@@ -1,12 +1,13 @@
 // Wallpaper: Windows pictures, your own, and Wallpaper Engine.
-import { html, useState, useEffect, Page, Card, Btn, Icon, Seg, Menu, Loading, ErrorBox, Banner, get, post, dl, pickFiles, toast, toastError } from '../core.js';
+import { html, useState, useKept, useEffect, useRef, Page, Card, Btn, Icon, Seg, Menu, Loading, ErrorBox, Banner, get, post, dl, pickFiles, toast, toastError } from '../core.js';
 
 const KIND = { scene: 'Scene', video: 'Video', web: 'Web', application: 'App' };
 const pic = (id) => dl('/api/wallpaper/preview?id=' + encodeURIComponent(id));
 
 export function Wallpaper() {
-  const [st, setSt] = useState(null);
-  const [items, setItems] = useState([]);
+  const [st, setSt] = useKept('wallpaper.st');
+  const [kept, setItems] = useKept('wallpaper.items');
+  const items = kept || [];
   const [err, setErr] = useState(null);
   const [q, setQ] = useState('');
   const [mon, setMon] = useState(-1);
@@ -18,10 +19,23 @@ export function Wallpaper() {
     setBusy(key);
     try { setSt(await post('/api/wallpaper/' + what, body)); if (done) toast(done, 'ok', 3000); setTimeout(load, 1500); setTimeout(load, 5000); } catch (e) { toastError(e); } finally { setBusy(''); }
   };
+  // the click shows at once; while one change runs, only your last click is kept
+  const [want, setWant] = useState(null);
+  const queue = useRef({ busy: false, next: null });
+  const use = async (x) => {
+    const w = { id: x.id, monitor: x.engine ? mon : -1 }, c = queue.current;
+    setWant(w); c.next = w;
+    if (c.busy) return;
+    c.busy = true;
+    try {
+      while (c.next) { const n = c.next; c.next = null; try { const r = await post('/api/wallpaper/use', n); if (!c.next) { setSt(r); toast('Wallpaper changed', 'ok', 2500); } } catch (e) { if (!c.next) { toastError(e); load(); } } }
+    } finally { c.busy = false; setWant(null); }
+  };
+  const on = (x) => (want && want.id === x.id) || (st.now.some((n) => n.id === x.id && !(want && (want.monitor === -1 || want.monitor === n.monitor))));
   const own = async () => { const [path] = await pickFiles('Choose a picture', false, [['Pictures', '*.jpg;*.jpeg;*.png;*.bmp;*.webp;*.gif;*.tif;*.tiff;*.heic']]); if (path) act('picture', { path }, 'own', 'Wallpaper changed'); };
   const cmd = (command, done) => act('command', { command }, command, done);
-  const tile = (x) => html`<button type="button" key=${x.id} class=${'wp' + (st.now.some((n) => n.id === x.id) ? ' on' : '')} disabled=${!!busy || (x.engine && !st.running)} title=${x.title} onClick=${() => act('use', { id: x.id, monitor: mon }, x.id, 'Wallpaper changed')}>
-    <img src=${pic(x.id)} alt="" loading="lazy" />${busy === x.id && html`<${Icon} n="refresh-cw" cls="spin" />`}${x.engine && html`<span class="ellip">${x.title}</span><small>${KIND[x.kind] || x.kind}</small>`}</button>`;
+  const tile = (x) => html`<button type="button" key=${x.id} class=${'wp' + (on(x) ? ' on' : '')} aria-pressed=${on(x)} disabled=${x.engine && !st.running} title=${x.title} onClick=${() => use(x)}>
+    <img src=${pic(x.id)} alt="" loading="lazy" />${want && want.id === x.id && html`<${Icon} n="refresh-cw" cls="spin" />`}${x.engine && html`<span class="ellip">${x.title}</span><small>${KIND[x.kind] || x.kind}</small>`}</button>`;
   const engine = items.filter((x) => x.engine && x.title.toLowerCase().includes(q.trim().toLowerCase())), windows = items.filter((x) => !x.engine);
   return html`<${Page} title="Wallpaper" sub="Change what is on your desktop, and put it back whenever you like." actions=${html`
       ${st.canReset && html`<${Btn} icon="undo-2" busy=${busy === 'reset'} onClick=${() => act('reset', {}, 'reset', 'Your old wallpaper is back')}>Put back my old wallpaper</${Btn}>`}

@@ -1,5 +1,5 @@
 // Power: shut down, restart, sleep and wake this computer, now or on a schedule.
-import { html, useState, useEffect, Page, Card, Btn, Icon, Toggle, Seg, Modal, Loading, ErrorBox, Banner, Empty, get, post, put, del, openModal, confirmBox, toast, toastError } from '../core.js';
+import { html, useState, useKept, useEffect, Page, Card, Btn, Icon, Toggle, Seg, Modal, Loading, ErrorBox, Banner, Empty, get, post, put, del, openModal, confirmBox, toast, toastError } from '../core.js';
 
 const ACTIONS = [
   { id: 'shutdown', label: 'Shut down', icon: 'power', ask: 'Windows closes your apps and turns the computer off. Save your work first.' },
@@ -50,7 +50,7 @@ function Edit({ x, can, close }) {
 }
 
 export function Power({ ctx }) {
-  const [st, setSt] = useState(null);
+  const [st, setSt] = useKept('power.st');
   const [err, setErr] = useState(null);
   const [timer, setTimer] = useState('shutdown');
   const load = () => get('/api/power').then((r) => { setSt(r); setErr(null); }).catch(setErr);

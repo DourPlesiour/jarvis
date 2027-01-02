@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -38,6 +39,13 @@ var (
 	procMonitorSetBright = modDxva2.NewProc("SetMonitorBrightness")
 )
 
+// what Windows says about a device barely changes, and asking is slow
+var pnpKnown struct {
+	sync.Mutex
+	at  time.Time
+	all map[string]PnpDevice
+}
+
 // PnpDevices lists every device that is connected now.
 func PnpDevices() ([]PnpDevice, error) {
 	set, err := windows.SetupDiGetClassDevsEx(nil, "", 0, windows.DIGCF_PRESENT|windows.DIGCF_ALLCLASSES, 0, "")
@@ -46,6 +54,12 @@ func PnpDevices() ([]PnpDevice, error) {
 	}
 	defer set.Close()
 	busName := windows.DEVPROPKEY{FmtID: windows.DEVPROPGUID(guid("540B947E-8B40-45BC-A8A2-6A0B894CBDA2")), PID: 4}
+	pnpKnown.Lock()
+	defer pnpKnown.Unlock()
+	if time.Since(pnpKnown.at) > 5*time.Minute {
+		pnpKnown.at, pnpKnown.all = time.Now(), nil
+	}
+	seen := map[string]PnpDevice{}
 	var out []PnpDevice
 	for i := 0; ; i++ {
 		data, err := set.EnumDeviceInfo(i)
@@ -57,6 +71,15 @@ func PnpDevices() ([]PnpDevice, error) {
 		}
 		id, err := set.DeviceInstanceID(data)
 		if err != nil {
+			continue
+		}
+		var status, problem uint32
+		if windows.CM_Get_DevNode_Status(&status, &problem, data.DevInst, 0) != nil || status&0x400 == 0 { // DN_HAS_PROBLEM
+			problem = 0
+		}
+		if d, ok := pnpKnown.all[id]; ok {
+			d.Problem = problem
+			seen[id], out = d, append(out, d)
 			continue
 		}
 		text := func(p windows.SPDRP) string {
@@ -75,10 +98,7 @@ func PnpDevices() ([]PnpDevice, error) {
 			d.BusName, _ = v.(string)
 			d.BusName = strings.TrimSpace(d.BusName)
 		}
-		var status, problem uint32
-		if windows.CM_Get_DevNode_Status(&status, &problem, data.DevInst, 0) == nil && status&0x400 != 0 { // DN_HAS_PROBLEM
-			d.Problem = problem
-		}
+		d.Problem = problem
 		var parent uint32
 		if r, _, _ := procCMGetParent.Call(uintptr(unsafe.Pointer(&parent)), uintptr(data.DevInst), 0); r == 0 {
 			buf := make([]uint16, 512)
@@ -86,8 +106,9 @@ func PnpDevices() ([]PnpDevice, error) {
 				d.Parent = windows.UTF16ToString(buf)
 			}
 		}
-		out = append(out, d)
+		seen[id], out = d, append(out, d)
 	}
+	pnpKnown.all = seen
 	return out, nil
 }
 

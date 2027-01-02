@@ -1,6 +1,10 @@
 package wallpaper
 
 import (
+	"image"
+	"image/color"
+	"image/gif"
+	"image/jpeg"
 	"os"
 	"path/filepath"
 	"testing"
@@ -52,5 +56,41 @@ func TestSelected(t *testing.T) {
 	}
 	if len(Selected(filepath.Join(dir, "w.exe"), "bob")) != 0 || len(Selected(filepath.Join(dir, "none", "w.exe"), "ann")) != 0 {
 		t.Fatal("nothing chosen must give nothing")
+	}
+}
+
+func TestShrink(t *testing.T) {
+	dir := t.TempDir()
+	from, to := filepath.Join(dir, "a.gif"), filepath.Join(dir, "p", "a.jpg")
+	frame := func(c color.Color) *image.Paletted {
+		p := image.NewPaletted(image.Rect(0, 0, 800, 400), color.Palette{c})
+		return p
+	}
+	f, _ := os.Create(from)
+	gif.EncodeAll(f, &gif.GIF{Image: []*image.Paletted{frame(color.RGBA{200, 0, 0, 255}), frame(color.RGBA{0, 0, 200, 255})}, Delay: []int{5, 5}})
+	f.Close()
+	if err := shrink(from, to); err != nil {
+		t.Fatal(err)
+	}
+	r, _ := os.Open(to)
+	defer r.Close()
+	img, err := jpeg.Decode(r)
+	if err != nil || img.Bounds().Dx() != 360 || img.Bounds().Dy() != 180 {
+		t.Fatal(err, img.Bounds())
+	}
+	if r, _, b, _ := img.At(100, 100).RGBA(); r < 0xb000 || b > 0x2000 {
+		t.Fatal("the still must be the first frame")
+	}
+	os.WriteFile(from, []byte("no picture"), 0o644)
+	if shrink(from, to) == nil {
+		t.Fatal("a broken picture must be refused")
+	}
+}
+
+func TestMissing(t *testing.T) {
+	dir := filepath.Join("X", "lib", "11")
+	now := map[int]string{0: "X/lib/11/scene.pkg", 1: "X/lib/112/scene.pkg"}
+	if m := missing(dir, []int{0, 1, 2}, now); len(m) != 2 || m[0] != 1 || m[1] != 2 {
+		t.Fatal(m)
 	}
 }

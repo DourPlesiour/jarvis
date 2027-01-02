@@ -109,6 +109,13 @@ export function uptime(sec) {
 export const base = (p) => (p || '').split(/[\\/]/).filter(Boolean).pop() || p;
 export const dirname = (p) => { const s = (p || '').replace(/[\\/][^\\/]*$/, ''); return s || p; };
 
+const KEPT = {};
+/** useState that remembers the last value, so a page you come back to shows at once and then refreshes. */
+export function useKept(key) {
+  const [v, set] = useState(key in KEPT ? KEPT[key] : null);
+  return [v, (n) => set((old) => (KEPT[key] = typeof n === 'function' ? n(old) : n))];
+}
+
 /** Download URL for API files (the token travels as ?t=). */
 export const dl = (path) => path + (path.includes('?') ? '&' : '?') + 't=' + encodeURIComponent(getToken());
 

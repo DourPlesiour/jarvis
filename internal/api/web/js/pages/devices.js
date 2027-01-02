@@ -1,5 +1,5 @@
 // Devices: Bluetooth, USB and everything else connected to the computer.
-import { html, useState, useEffect, Page, Card, Btn, Icon, Toggle, Loading, ErrorBox, get, post, openPath, confirmBox, toast, toastError } from '../core.js';
+import { html, useState, useKept, useEffect, Page, Card, Btn, Icon, Toggle, Loading, ErrorBox, get, post, openPath, confirmBox, toast, toastError } from '../core.js';
 import { Slide } from './sound.js';
 
 const GROUPS = { usb: ['USB', 'usb'], camera: ['Cameras', 'video'], sound: ['Sound', 'volume-2'], input: ['Keyboard and mouse', 'keyboard'], network: ['Network', 'globe'], bluetooth: ['Bluetooth adapter', 'bluetooth'],
@@ -8,10 +8,10 @@ const RADIO = { bluetooth: ['Bluetooth', 'bluetooth'], wifi: ['Wi-Fi', 'wifi'], 
 const gb = (mb) => (mb >= 1024 ? mb / 1024 + ' GB' : mb + ' MB');
 
 export function Devices() {
-  const [data, setData] = useState(null);
+  const [data, setData] = useKept('devices.data');
   const [err, setErr] = useState(null);
-  const [screens, setScreens] = useState(null);
-  const [board, setBoard] = useState(null);
+  const [screens, setScreens] = useKept('devices.screens');
+  const [board, setBoard] = useKept('devices.board');
   const [busy, setBusy] = useState('');
   const load = () => get('/api/devices').then((r) => { setData(r); setErr(null); }).catch(setErr);
   useEffect(() => {

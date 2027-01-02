@@ -1,5 +1,5 @@
 // Sound: every speaker, headphone and microphone, the app mixer, bass and equalizer.
-import { html, useState, useEffect, useRef, Page, Card, Btn, Icon, Toggle, Menu, Loading, ErrorBox, Banner, Empty, get, post, put, openPath, toast, toastError } from '../core.js';
+import { html, useState, useKept, useEffect, useRef, Page, Card, Btn, Icon, Toggle, Menu, Loading, ErrorBox, Banner, Empty, get, post, put, openPath, toast, toastError } from '../core.js';
 
 const ICON = { headphones: 'headphones', headset: 'headphones', display: 'monitor', microphone: 'mic', line: 'mic' };
 const short = (d) => d.name.replace(/\s*\(.*\)$/, '') || d.name;
@@ -75,7 +75,7 @@ function Equalizer({ d, data, reload }) {
 }
 
 export function Sound() {
-  const [data, setData] = useState(null);
+  const [data, setData] = useKept('sound.data');
   const [err, setErr] = useState(null);
   const [sel, setSel] = useState('');
   const quiet = useRef(0); // after a change, old answers must not move the sliders back

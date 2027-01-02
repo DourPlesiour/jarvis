@@ -52,6 +52,10 @@ type Service struct {
 	Set  func(any) error
 
 	mu sync.Mutex
+
+	listMu sync.Mutex
+	list   []Item
+	listAt time.Time
 }
 
 // Running reports whether a program is running.
@@ -118,16 +122,6 @@ func (s *Service) Items() []Item {
 	return out
 }
 
-// Preview returns the picture file of an item, or "".
-func (s *Service) Preview(id string) string {
-	for _, x := range s.Items() {
-		if x.ID == id {
-			return x.preview
-		}
-	}
-	return ""
-}
-
 func control(args ...string) (string, error) {
 	exe := winx.WallpaperEngine()
 	if exe == "" {
@@ -136,9 +130,12 @@ func control(args ...string) (string, error) {
 	if !Running(exe) {
 		return "", errors.New("Wallpaper Engine isn't running. Start it first")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	b, err := exec.CommandContext(ctx, exe, append([]string{"-control"}, args...)...).Output()
+	if ctx.Err() != nil {
+		return "", errors.New("Wallpaper Engine is busy and didn't answer. Try again in a moment")
+	}
 	var ee *exec.ExitError
 	if err != nil && !errors.As(err, &ee) { // it also ends with other codes when all went well
 		return "", fmt.Errorf("Wallpaper Engine didn't answer: %w", err)
@@ -280,16 +277,43 @@ func (s *Service) Use(id string, monitor int) error {
 			return err
 		}
 		l, _ := winx.Desktops()
+		var on []int
 		for i := 0; i < max(1, len(l)); i++ {
 			if monitor == -1 || monitor == i {
-				if _, err := control("openWallpaper", "-file", x.file, "-monitor", strconv.Itoa(i)); err != nil {
-					return err
-				}
+				on = append(on, i)
 			}
 		}
-		return nil
+		return open(x, on)
 	}
 	return errors.New("that wallpaper isn't there any more")
+}
+
+// open shows a wallpaper and checks that Wallpaper Engine really took it.
+func open(x Item, monitors []int) error {
+	for try := 0; try < 2; try++ {
+		for _, i := range monitors { // one by one: it drops a command that comes too soon
+			if _, err := control("openWallpaper", "-file", x.file, "-monitor", strconv.Itoa(i)); err != nil {
+				return err
+			}
+		}
+		for end := time.Now().Add(3 * time.Second); time.Now().Before(end); time.Sleep(100 * time.Millisecond) {
+			if monitors = missing(x.dir, monitors, current()); len(monitors) == 0 {
+				return nil
+			}
+		}
+	}
+	return errors.New("Wallpaper Engine didn't change the wallpaper. Try it in Wallpaper Engine itself")
+}
+
+// missing lists the monitors that don't show a wallpaper from dir.
+func missing(dir string, monitors []int, now map[int]string) []int {
+	out := []int{}
+	for _, i := range monitors {
+		if f := strings.ToLower(filepath.Clean(now[i])); !strings.HasPrefix(f, strings.ToLower(filepath.Clean(dir))+string(filepath.Separator)) {
+			out = append(out, i)
+		}
+	}
+	return out
 }
 
 var kinds = map[string]bool{".jpg": true, ".jpeg": true, ".png": true, ".bmp": true, ".webp": true, ".gif": true, ".tif": true, ".tiff": true, ".heic": true}
